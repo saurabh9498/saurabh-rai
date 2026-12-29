@@ -19,7 +19,7 @@ from nl2sql import judge  # noqa: E402
 from nl2sql.confidence import score  # noqa: E402
 from nl2sql.llm import Completion, ScriptedLLM  # noqa: E402
 from nl2sql.pipeline import Pipeline, extract_sql  # noqa: E402
-from nl2sql.rbac import ANALYST, MARKETING, violations  # noqa: E402
+from nl2sql.rbac import ADMIN, ANALYST, MARKETING, violations  # noqa: E402
 from nl2sql.schema import retrieve  # noqa: E402
 from nl2sql.warehouse import execute, schema_only, with_data  # noqa: E402
 
@@ -120,6 +120,16 @@ def test_rbac_rejection_is_final_not_retried():
     p = pipe([c("SELECT email FROM user_pii"), c("SELECT 1")], role=ANALYST)
     r = p.ask("email addresses of lapsed users")
     assert r.status == "rejected" and r.attempts == 1 and "user_pii" in " ".join(r.reasons)
+
+
+def test_nonexistent_column_is_a_retryable_mistake_not_a_policy_rejection():
+    # Found by the real-model eval: a hallucinated column was reported as "may not read",
+    # and policy rejections are final, so the Builder never got its retry.
+    assert violations("SELECT e.views_30d FROM events e", ADMIN) == []
+    assert violations("SELECT u.signup_days_ago FROM users u", MARKETING) == ["column users.signup_days_ago"]
+    p = pipe([c("SELECT e.views_30d FROM events e"), c("SELECT COUNT(*) FROM events")])
+    r = p.ask("how many events")
+    assert r.status == "ok" and r.attempts == 2
 
 
 def test_prompt_only_shows_permitted_columns_and_count_star_is_allowed():

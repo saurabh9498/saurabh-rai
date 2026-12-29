@@ -42,8 +42,38 @@ class ScriptedLLM:
 
 
 @dataclass
+class LocalGGUFLLM:
+    """A local open model run in-process with llama.cpp (CPU). Used for eval/results/.
+
+    Same contract as an OpenAI-compatible server: chat completion at temperature 0, with
+    the log-probability of every generated token. Requires `pip install llama-cpp-python`.
+    """
+    model_path: str = os.environ.get("NL2SQL_GGUF", "models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf")
+    # logits_all keeps n_ctx x vocabulary floats (~0.6 GB per 1,024 tokens for Qwen2.5);
+    # lower it to fit larger models in memory. Prompts here are well under 1,024 tokens.
+    n_ctx: int = int(os.environ.get("NL2SQL_N_CTX", "4096"))
+    seed: int = 0
+    max_tokens: int = 256
+    _llm: object = field(default=None, init=False, repr=False)
+
+    def complete(self, prompt: str) -> Completion:
+        if self._llm is None:
+            from llama_cpp import Llama          # optional dependency, imported on first use
+            # logits_all is required for log-probabilities in llama-cpp-python
+            self._llm = Llama(model_path=self.model_path, n_ctx=self.n_ctx, seed=self.seed,
+                              n_threads=os.cpu_count(), logits_all=True, verbose=False)
+        out = self._llm.create_chat_completion(
+            messages=[{"role": "user", "content": prompt}], temperature=0.0,
+            max_tokens=self.max_tokens, logprobs=True, top_logprobs=1)   # llama.cpp needs both
+        choice = out["choices"][0]
+        content = (choice.get("logprobs") or {}).get("content") or []
+        # llama-cpp-python returns logprobs as strings
+        return Completion(choice["message"]["content"], [float(t["logprob"]) for t in content])
+
+
+@dataclass
 class OpenAICompatibleLLM:
-    """Chat-completions client that requests token log-probabilities. Not run in this repo."""
+    """Chat-completions client that requests token log-probabilities (vLLM, TensorRT-LLM, OpenAI)."""
     base_url: str = os.environ.get("NL2SQL_BASE_URL", "http://localhost:8000/v1")
     model: str = os.environ.get("NL2SQL_MODEL", "meta-llama/Llama-3.1-8B-Instruct")
     api_key: str = os.environ.get("NL2SQL_API_KEY", "none")

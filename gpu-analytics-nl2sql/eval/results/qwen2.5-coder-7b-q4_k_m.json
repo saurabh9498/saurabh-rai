@@ -1,0 +1,217 @@
+{
+  "model": {
+    "backend": "llama.cpp (in-process, CPU)",
+    "model_file": "qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+    "n_ctx": 2048,
+    "model_sha256": "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c",
+    "llama_cpp_python": "0.3.38"
+  },
+  "machine": {
+    "cpu_count": 2,
+    "python": "3.13.18"
+  },
+  "wall_clock_s": 599,
+  "summary": {
+    "questions": 12,
+    "tables_k": 2,
+    "model_calls": 14,
+    "thresholds": {
+      "geo_mean_prob": 0.8,
+      "min_prob": 0.2
+    },
+    "builder_only": {
+      "correct": 4,
+      "wrong": 6,
+      "error": 2,
+      "clarified": 0
+    },
+    "builder_judge": {
+      "correct": 4,
+      "wrong": 7,
+      "error": 1,
+      "clarified": 0
+    },
+    "builder_judge_gate": {
+      "correct": 4,
+      "wrong": 7,
+      "error": 1,
+      "clarified": 0
+    }
+  },
+  "per_question": [
+    {
+      "id": "q01",
+      "question": "How many users are in each segment?",
+      "builder_only": "correct",
+      "builder_sql": "SELECT segment, COUNT(user_id) AS user_count\nFROM segments\nGROUP BY segment",
+      "geo_mean_prob": 0.9928,
+      "min_prob": 0.9282,
+      "builder_judge": "correct",
+      "builder_judge_attempts": 1,
+      "builder_judge_sql": "SELECT segment, COUNT(user_id) AS user_count\nFROM segments\nGROUP BY segment",
+      "builder_judge_gate": "correct",
+      "builder_judge_gate_attempts": 1,
+      "builder_judge_gate_sql": "SELECT segment, COUNT(user_id) AS user_count\nFROM segments\nGROUP BY segment"
+    },
+    {
+      "id": "q02",
+      "question": "Total conversion spend by region in the last 30 days",
+      "builder_only": "wrong",
+      "builder_sql": "SELECT \n  s.segment AS region,\n  SUM(e.spend_usd) AS total_conversion_spend\nFROM \n  segments s\nJOIN \n  events e ON s.user_id = e.user_id\nWHERE \n  e.event_type = 'conversion' \n  AND e.days_ago BETWEEN 0 AND 30\nGROUP BY \n  s.segment",
+      "geo_mean_prob": 0.9507,
+      "min_prob": 0.5295,
+      "builder_judge": "wrong",
+      "builder_judge_attempts": 1,
+      "builder_judge_sql": "SELECT \n  s.segment AS region,\n  SUM(e.spend_usd) AS total_conversion_spend\nFROM \n  segments s\nJOIN \n  events e ON s.user_id = e.user_id\nWHERE \n  e.event_type = 'conversion' \n  AND e.days_ago BETWEEN 0 AND 30\nGROUP BY \n  s.segment",
+      "builder_judge_gate": "wrong",
+      "builder_judge_gate_attempts": 1,
+      "builder_judge_gate_sql": "SELECT \n  s.segment AS region,\n  SUM(e.spend_usd) AS total_conversion_spend\nFROM \n  segments s\nJOIN \n  events e ON s.user_id = e.user_id\nWHERE \n  e.event_type = 'conversion' \n  AND e.days_ago BETWEEN 0 AND 30\nGROUP BY \n  s.segment"
+    },
+    {
+      "id": "q03",
+      "question": "Which content category had the most video views?",
+      "builder_only": "error",
+      "builder_sql": "SELECT category, SUM(video_views) AS total_video_views\nFROM events\nWHERE event_type = 'video_view'\nGROUP BY category\nORDER BY total_video_views DESC\nLIMIT 1",
+      "geo_mean_prob": 0.9796,
+      "min_prob": 0.5074,
+      "builder_judge": "error",
+      "builder_judge_attempts": 2,
+      "builder_judge_sql": "SELECT category, SUM(video_views) AS total_video_views\nFROM events\nWHERE event_type = 'video_view'\nGROUP BY category\nORDER BY total_video_views DESC\nLIMIT 1",
+      "builder_judge_reasons": [
+        "does not plan: Binder Error: Referenced column \"video_views\" not found in FROM clause!"
+      ],
+      "builder_judge_gate": "error",
+      "builder_judge_gate_attempts": 2,
+      "builder_judge_gate_sql": "SELECT category, SUM(video_views) AS total_video_views\nFROM events\nWHERE event_type = 'video_view'\nGROUP BY category\nORDER BY total_video_views DESC\nLIMIT 1",
+      "builder_judge_gate_reasons": [
+        "does not plan: Binder Error: Referenced column \"video_views\" not found in FROM clause!"
+      ]
+    },
+    {
+      "id": "q04",
+      "question": "Click-through rate by device",
+      "builder_only": "correct",
+      "builder_sql": "SELECT \n  device, \n  COUNT(CASE WHEN event_type = 'click' THEN 1 END) / COUNT(CASE WHEN event_type = 'impression' THEN 1 END) AS ctr\nFROM \n  events\nJOIN \n  users ON events.user_id = users.user_id\nGROUP BY \n  device",
+      "geo_mean_prob": 0.9337,
+      "min_prob": 0.468,
+      "builder_judge": "correct",
+      "builder_judge_attempts": 1,
+      "builder_judge_sql": "SELECT \n  device, \n  COUNT(CASE WHEN event_type = 'click' THEN 1 END) / COUNT(CASE WHEN event_type = 'impression' THEN 1 END) AS ctr\nFROM \n  events\nJOIN \n  users ON events.user_id = users.user_id\nGROUP BY \n  device",
+      "builder_judge_gate": "correct",
+      "builder_judge_gate_attempts": 1,
+      "builder_judge_gate_sql": "SELECT \n  device, \n  COUNT(CASE WHEN event_type = 'click' THEN 1 END) / COUNT(CASE WHEN event_type = 'impression' THEN 1 END) AS ctr\nFROM \n  events\nJOIN \n  users ON events.user_id = users.user_id\nGROUP BY \n  device"
+    },
+    {
+      "id": "q05",
+      "question": "How many high-value users watch on connected TV?",
+      "builder_only": "error",
+      "builder_sql": "SELECT COUNT(user_id) AS high_value_users_on_ctv\nFROM users\nJOIN user_pii ON users.user_id = user_pii.user_id\nWHERE device = 'ctv' AND signup_days_ago <= 30",
+      "geo_mean_prob": 0.9055,
+      "min_prob": 0.2956,
+      "builder_judge": "wrong",
+      "builder_judge_attempts": 2,
+      "builder_judge_sql": "SELECT COUNT(DISTINCT users.user_id) AS high_value_users\nFROM users\nJOIN user_pii ON users.user_id = user_pii.user_id\nWHERE users.device = 'ctv'",
+      "builder_judge_gate": "wrong",
+      "builder_judge_gate_attempts": 2,
+      "builder_judge_gate_sql": "SELECT COUNT(DISTINCT users.user_id) AS high_value_users\nFROM users\nJOIN user_pii ON users.user_id = user_pii.user_id\nWHERE users.device = 'ctv'"
+    },
+    {
+      "id": "q06",
+      "question": "Average 90-day spend of high-value users",
+      "builder_only": "correct",
+      "builder_sql": "SELECT AVG(spend_90d) AS avg_spend_90d\nFROM segments\nWHERE segment = 'high_value'",
+      "geo_mean_prob": 0.9689,
+      "min_prob": 0.5731,
+      "builder_judge": "correct",
+      "builder_judge_attempts": 1,
+      "builder_judge_sql": "SELECT AVG(spend_90d) AS avg_spend_90d\nFROM segments\nWHERE segment = 'high_value'",
+      "builder_judge_gate": "correct",
+      "builder_judge_gate_attempts": 1,
+      "builder_judge_gate_sql": "SELECT AVG(spend_90d) AS avg_spend_90d\nFROM segments\nWHERE segment = 'high_value'"
+    },
+    {
+      "id": "q07",
+      "question": "Number of conversions per day over the last week",
+      "builder_only": "correct",
+      "builder_sql": "SELECT \n  days_ago, \n  COUNT(*) AS conversion_count\nFROM \n  events\nWHERE \n  event_type = 'conversion'\n  AND days_ago BETWEEN 0 AND 6\nGROUP BY \n  days_ago\nORDER BY \n  days_ago",
+      "geo_mean_prob": 0.9596,
+      "min_prob": 0.5807,
+      "builder_judge": "correct",
+      "builder_judge_attempts": 1,
+      "builder_judge_sql": "SELECT \n  days_ago, \n  COUNT(*) AS conversion_count\nFROM \n  events\nWHERE \n  event_type = 'conversion'\n  AND days_ago BETWEEN 0 AND 6\nGROUP BY \n  days_ago\nORDER BY \n  days_ago",
+      "builder_judge_gate": "correct",
+      "builder_judge_gate_attempts": 1,
+      "builder_judge_gate_sql": "SELECT \n  days_ago, \n  COUNT(*) AS conversion_count\nFROM \n  events\nWHERE \n  event_type = 'conversion'\n  AND days_ago BETWEEN 0 AND 6\nGROUP BY \n  days_ago\nORDER BY \n  days_ago"
+    },
+    {
+      "id": "q08",
+      "question": "Lapsed users by region",
+      "builder_only": "wrong",
+      "builder_sql": "SELECT \n  u.region,\n  COUNT(u.user_id) AS lapsed_users\nFROM \n  users u\nJOIN \n  user_pii up ON u.user_id = up.user_id\nWHERE \n  u.signup_days_ago > 365\nGROUP BY \n  u.region",
+      "geo_mean_prob": 0.9434,
+      "min_prob": 0.5199,
+      "builder_judge": "wrong",
+      "builder_judge_attempts": 1,
+      "builder_judge_sql": "SELECT \n  u.region,\n  COUNT(u.user_id) AS lapsed_users\nFROM \n  users u\nJOIN \n  user_pii up ON u.user_id = up.user_id\nWHERE \n  u.signup_days_ago > 365\nGROUP BY \n  u.region",
+      "builder_judge_gate": "wrong",
+      "builder_judge_gate_attempts": 1,
+      "builder_judge_gate_sql": "SELECT \n  u.region,\n  COUNT(u.user_id) AS lapsed_users\nFROM \n  users u\nJOIN \n  user_pii up ON u.user_id = up.user_id\nWHERE \n  u.signup_days_ago > 365\nGROUP BY \n  u.region"
+    },
+    {
+      "id": "q09",
+      "question": "What share of events are conversions?",
+      "builder_only": "wrong",
+      "builder_sql": "SELECT \n  (COUNT(CASE WHEN event_type = 'conversion' THEN 1 END) / COUNT(event_type)) * 100 AS conversion_share\nFROM \n  events",
+      "geo_mean_prob": 0.916,
+      "min_prob": 0.5181,
+      "builder_judge": "wrong",
+      "builder_judge_attempts": 1,
+      "builder_judge_sql": "SELECT \n  (COUNT(CASE WHEN event_type = 'conversion' THEN 1 END) / COUNT(event_type)) * 100 AS conversion_share\nFROM \n  events",
+      "builder_judge_gate": "wrong",
+      "builder_judge_gate_attempts": 1,
+      "builder_judge_gate_sql": "SELECT \n  (COUNT(CASE WHEN event_type = 'conversion' THEN 1 END) / COUNT(event_type)) * 100 AS conversion_share\nFROM \n  events"
+    },
+    {
+      "id": "q10",
+      "question": "Top 5 users by total spend",
+      "builder_only": "wrong",
+      "builder_sql": "SELECT \n  s.user_id, \n  s.segment, \n  s.spend_90d, \n  u.email, \n  u.postal_code\nFROM \n  segments s\nJOIN \n  user_pii u ON s.user_id = u.user_id\nORDER BY \n  s.spend_90d DESC\nLIMIT 5",
+      "geo_mean_prob": 0.9419,
+      "min_prob": 0.2673,
+      "builder_judge": "wrong",
+      "builder_judge_attempts": 1,
+      "builder_judge_sql": "SELECT \n  s.user_id, \n  s.segment, \n  s.spend_90d, \n  u.email, \n  u.postal_code\nFROM \n  segments s\nJOIN \n  user_pii u ON s.user_id = u.user_id\nORDER BY \n  s.spend_90d DESC\nLIMIT 5",
+      "builder_judge_gate": "wrong",
+      "builder_judge_gate_attempts": 1,
+      "builder_judge_gate_sql": "SELECT \n  s.user_id, \n  s.segment, \n  s.spend_90d, \n  u.email, \n  u.postal_code\nFROM \n  segments s\nJOIN \n  user_pii u ON s.user_id = u.user_id\nORDER BY \n  s.spend_90d DESC\nLIMIT 5"
+    },
+    {
+      "id": "q11",
+      "question": "Users who signed up in the last 30 days and converted",
+      "builder_only": "wrong",
+      "builder_sql": "SELECT u.user_id, u.region, u.device, u.signup_days_ago, s.segment, s.spend_90d, s.views_30d\nFROM users u\nJOIN segments s ON u.user_id = s.user_id\nWHERE u.signup_days_ago <= 30 AND s.spend_90d > 0",
+      "geo_mean_prob": 0.97,
+      "min_prob": 0.5076,
+      "builder_judge": "wrong",
+      "builder_judge_attempts": 1,
+      "builder_judge_sql": "SELECT u.user_id, u.region, u.device, u.signup_days_ago, s.segment, s.spend_90d, s.views_30d\nFROM users u\nJOIN segments s ON u.user_id = s.user_id\nWHERE u.signup_days_ago <= 30 AND s.spend_90d > 0",
+      "builder_judge_gate": "wrong",
+      "builder_judge_gate_attempts": 1,
+      "builder_judge_gate_sql": "SELECT u.user_id, u.region, u.device, u.signup_days_ago, s.segment, s.spend_90d, s.views_30d\nFROM users u\nJOIN segments s ON u.user_id = s.user_id\nWHERE u.signup_days_ago <= 30 AND s.spend_90d > 0"
+    },
+    {
+      "id": "q12",
+      "question": "Engaged viewers with more than 10 views in 30 days",
+      "builder_only": "wrong",
+      "builder_sql": "SELECT user_id\nFROM segments\nWHERE segment = 'engaged_viewer' AND views_30d > 10",
+      "geo_mean_prob": 0.9581,
+      "min_prob": 0.4507,
+      "builder_judge": "wrong",
+      "builder_judge_attempts": 1,
+      "builder_judge_sql": "SELECT user_id\nFROM segments\nWHERE segment = 'engaged_viewer' AND views_30d > 10",
+      "builder_judge_gate": "wrong",
+      "builder_judge_gate_attempts": 1,
+      "builder_judge_gate_sql": "SELECT user_id\nFROM segments\nWHERE segment = 'engaged_viewer' AND views_30d > 10"
+    }
+  ]
+}

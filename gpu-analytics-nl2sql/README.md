@@ -8,8 +8,9 @@ is safe, permitted and plausible — and asks a clarifying question when the mod
 > system. It rebuilds the design as runnable, tested code on synthetic data. Every claim is
 > labelled: **Measured** (produced by code here), **Tested** (behaviour verified by tests
 > with a scripted model stand-in), or **Designed** (written to run against a real model or
-> GPU, not run here). This repo reports **no** NL-to-SQL accuracy numbers, because no real
-> model is run.
+> GPU, not run here). The evaluation runs two small open models (1.5B and 7B parameters)
+> on CPU, so its numbers show how the pipeline behaves with real models; they are not the
+> accuracy of the production system.
 
 ## The problem
 
@@ -110,17 +111,65 @@ thresholds are placeholders; they are meant to be calibrated on a labelled quest
 This needs a model API that returns log-probabilities; OpenAI-compatible endpoints,
 including vLLM and TensorRT-LLM servers, do.
 
-### 5. Evaluation — *Designed*, [`eval/`](eval)
+### 5. Evaluation — *Measured* (small open models, CPU), [`eval/`](eval)
 
-[`eval/run_eval.py`](eval/run_eval.py) measures what the Judge is for. Twelve questions
-with gold SQL run in two modes:
-- **Builder only:** one attempt, no gate.
-- **Builder + Judge:** the full pipeline.
+[`eval/run_eval.py`](eval/run_eval.py) asks twelve questions with gold SQL in three modes,
+same model, temperature 0:
+- **Builder only:** one attempt, executed as-is.
+- **Builder + Judge:** the Judge with one retry on rejection; confidence gate off.
+- **Builder + Judge + gate:** the full pipeline, at the default (untuned) thresholds.
 
-Every question ends in exactly one outcome per mode: correct, wrong, error, or (Builder +
-Judge only) clarified. All four rates are reported for both modes, so a clarification is
-never quietly counted as a success. The harness is not run here, because there is no model
-endpoint; a test confirms every gold query passes the Judge and executes.
+Every question ends in exactly one outcome per mode: correct, wrong, error, or clarified.
+All four are reported, so a clarification is never counted as a success.
+
+**Runs:** Qwen2.5-Coder-Instruct at 1.5B and 7B parameters, Q4_K_M GGUF files pinned to
+their Hugging Face revisions, on llama.cpp with 2 CPU cores, about 9–10 minutes each. Model
+file hashes, settings and every generated query are in [`eval/results/`](eval/results).
+
+| Model | Mode | Correct | Wrong | Error | Clarified |
+|---|---|---|---|---|---|
+| 1.5B | Builder only | 3 | 5 | 4 | 0 |
+| 1.5B | Builder + Judge | 3 | 5 | 4 | 0 |
+| 1.5B | Builder + Judge + gate | 3 | 4 | 3 | 2 |
+| 7B | Builder only | 4 | 6 | 2 | 0 |
+| 7B | Builder + Judge | 4 | 7 | 1 | 0 |
+| 7B | Builder + Judge + gate | 4 | 7 | 1 | 0 |
+
+*Measured, 12 questions.* What it shows:
+- **Most failures are wrong meaning, not broken SQL.** The models wrote valid SQL that
+  answered a different question: "lapsed" taken as an old signup date instead of the
+  `lapsed` segment, a percentage instead of a share, a list of users where a count was
+  asked. The Judge cannot catch that by design; the optional semantic check (a second
+  model call), business definitions in the prompt, or a stronger model are what address it.
+- **The Judge stopped every broken query before it touched data,** at the dry-run. Its one
+  retry turned a single error into runnable SQL (7B, q05), and that SQL was still wrong:
+  the retry makes a query run, not right.
+- **The confidence gate needs calibrating per model.** On 1.5B it turned two failures into
+  clarifying questions and blocked no correct answer. On 7B it never fired: the 7B model
+  scored 0.91–0.97 geometric-mean probability on its wrong answers, above the threshold.
+- **The bigger model was not much better here.** 4 against 3 correct, on different
+  questions. Twelve questions are too few to compare models; this is a behaviour check,
+  not a benchmark.
+- **Schema retrieval caused two of the 1.5B errors:** the questions needed `users`, which
+  the two-table prompt left out. Three tables in the prompt
+  ([`_k3`](eval/results/qwen2.5-coder-1.5b-q4_k_m_k3.json)) still gave 3 correct; the model
+  then picked wrong tables or columns.
+- **Access control showed up.** The evaluation runs as `admin`, and the 7B model joined the
+  `user_pii` table in three answers it did not need it for. Under `marketing` that table is
+  absent from the role's connection (section 2), so those queries could not reach it.
+- **The run found a Judge bug, now fixed.** A column the model invented was reported as
+  "role may not read", and policy rejections are final, so the Builder never got its
+  retry. Non-existent columns now go to the dry-run, which allows a retry; a test covers it.
+
+Reproduce, or point the same harness at a larger model on any OpenAI-compatible endpoint
+that returns log-probabilities (vLLM, TensorRT-LLM):
+
+```bash
+pip install llama-cpp-python
+NL2SQL_BACKEND=local NL2SQL_GGUF=models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf \
+    python eval/run_eval.py --out eval/results/run.json
+NL2SQL_BASE_URL=http://localhost:8000/v1 NL2SQL_MODEL=<model> python eval/run_eval.py
+```
 
 ## What runs here
 
@@ -128,10 +177,10 @@ endpoint; a test confirms every gold query passes the Judge and executes.
 |---|---|---|
 | Synthetic users/events generator | **Measured** | [`data/`](data) |
 | Segmentation (pandas fallback of the cuDF code path) | **Measured** (CPU) | [`segmentation/`](segmentation), [`results/`](results) |
-| Schema retrieval, three-layer access control, Judge, confidence gate, retry, execution | **Tested** (35 tests, scripted model) | [`nl2sql/`](nl2sql), [`tests/`](tests) |
+| Schema retrieval, three-layer access control, Judge, confidence gate, retry, execution | **Tested** (36 tests, scripted model) | [`nl2sql/`](nl2sql), [`tests/`](tests) |
 | End-to-end walk-through of the four outcomes | **Measured** (scripted model) | [`demo.py`](demo.py), [`results/demo.txt`](results/demo.txt) |
 | Segmentation on RAPIDS cuDF | **Designed** (same code, needs a GPU) | [`segmentation/`](segmentation) |
-| Builder-only vs Builder + Judge failure rates | **Designed** (needs a model endpoint) | [`eval/`](eval) |
+| Builder only vs Builder + Judge vs full pipeline, on a real model | **Measured** (1.5B and 7B open models, CPU, 12 questions) | [`eval/`](eval), [`eval/results/`](eval/results) |
 
 ## Run it
 
@@ -142,9 +191,13 @@ pip install -r requirements.txt
 
 ## Limitations
 
-- The scripted model stand-in tests the control flow, not SQL quality. Accuracy and
-  failure-rate claims need `eval/` run against a real model.
-- The confidence thresholds are uncalibrated defaults.
+- The tests use a scripted model stand-in; they check control flow, not SQL quality.
+- The real-model evaluation is 12 questions on synthetic data with 1.5B and 7B models. It
+  shows the pipeline's behaviour, not production accuracy, and is too small to compare models.
+- Grading compares exact result sets, so a correct list of users where the gold query
+  returns a count scores as wrong.
+- The confidence thresholds are uncalibrated defaults; the evaluation shows they need
+  calibrating per model.
 - The clarifying question is generic; a production system would ask about the specific
   low-probability token (the metric, the time window, the segment).
 - Schema retrieval is lexical; with hundreds of tables it should use embeddings.

@@ -6,3 +6,4 @@ sqlglot>=25
 pytest>=8.0
 # GPU path (optional): RAPIDS cuDF, installed from NVIDIA's channels on a CUDA machine.
 # segmentation/segment.py uses it automatically when importable.
+# Real-model evaluation (optional): llama-cpp-python, or any OpenAI-compatible endpoint.
