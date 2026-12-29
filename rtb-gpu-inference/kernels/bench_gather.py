@@ -60,13 +60,20 @@ def main() -> None:
     name = torch.cuda.get_device_name()
     peak = next((v for k, v in PEAK_GBPS.items() if k in name), None)
 
-    rows = []
+    rows, bounds_check_on_gpu = [], None
     for batch in (128, 4096):
         ids = torch.randint(0, R, (batch, F), device=dev)
         ref = gather_dequant_reference(q, scale, off, ids)
         torch.testing.assert_close(gather_dequant(q, scale, off, ids, check_bounds=False), ref, rtol=0, atol=0)
         if ext is not None:
             torch.testing.assert_close(ext.gather_dequant(q, scale, off, ids), ref, rtol=0, atol=0)
+            bad = ids.clone()
+            bad[0, 0] = R                                     # one past table 0: lands in table 1
+            try:
+                ext.gather_dequant(q, scale, off, bad, check_bounds=True)
+                bounds_check_on_gpu = "FAILED: out-of-table ID accepted"
+            except IndexError:
+                bounds_check_on_gpu = "ok: out-of-table ID refused on the GPU path"
         moved = batch * F * (D * 1 + 4 + 8 + D * 4)           # int8 row, scale, id, fp32 out
         cases = {
             "model_fp32_tables": lambda: torch.stack([t(ids[:, i]) for i, t in enumerate(fp32_tables)], 1),
@@ -84,7 +91,8 @@ def main() -> None:
                              "effective_GBps": round(gbps, 1),
                              "fraction_of_peak": round(gbps / peak, 3) if peak else None})
                 print(json.dumps(rows[-1]), flush=True)
-    out = {"gpu": name, "peak_GBps": peak, "cuda_cpp_built": ext is not None, "torch": torch.__version__, "triton": triton.__version__,
+    out = {"gpu": name, "peak_GBps": peak, "cuda_cpp_built": ext is not None,
+           "cuda_bounds_check": bounds_check_on_gpu if ext is not None else None, "torch": torch.__version__, "triton": triton.__version__,
            "features": F, "dim": D, "rows_per_table": R, "results": rows,
            "note": "model_fp32_tables reads FP32 rows (4x the bytes); its bandwidth uses the INT8 byte count "
                    "for comparability, so its fraction_of_peak is understated."}

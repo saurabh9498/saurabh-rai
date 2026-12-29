@@ -179,7 +179,9 @@ allows it.
   PyTorch version, including rows wider than one block, widths that are not a power of
   two, and the last row of every table; dequantized values stay within half a step of the
   original FP32 rows; out-of-range IDs are refused ([`tests/test_kernel.py`](tests/test_kernel.py)).
-  The C++ extension's CPU build is compiled and checked the same way. Its CUDA kernel needs
+  The C++ extension's CPU build is compiled and checked the same way, including its
+  optional bounds check, which also catches an ID past the end of its own table that would
+  otherwise read a row of the next one (off in timed runs). Its CUDA kernel needs
   a CUDA compiler and a GPU, so it is compiled for the first time on the GPU run, inside
   NVIDIA's PyTorch container, and checked bit-for-bit against PyTorch before it is timed.
 - **Designed:** [`kernels/bench_gather.py`](kernels/bench_gather.py) times it on a GPU

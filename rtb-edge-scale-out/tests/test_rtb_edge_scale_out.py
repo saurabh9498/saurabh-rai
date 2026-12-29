@@ -315,15 +315,22 @@ def test_kv_log_parser_turns_vllm_lines_into_bytes_per_token(tmp_path):
 
 
 def test_streaming_benchmark_client_measures_ttft_and_itl():
-    """bench_openai.py against a fake OpenAI-style server that streams 5 tokens 20 ms apart."""
+    """bench_openai.py against a fake OpenAI-style server that streams 5 tokens 20 ms apart and,
+    like some servers, rejects the ignore_eos option."""
     import http.server
+    import json as _json
     import time as _t
     sys.path.insert(0, str(ROOT / "serving"))
     import bench_openai
 
     class Fake(http.server.BaseHTTPRequestHandler):
         def do_POST(self):
-            self.rfile.read(int(self.headers["Content-Length"]))
+            body = _json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            if "ignore_eos" in body:
+                self.send_response(400)
+                self.end_headers()
+                self.wfile.write(b'{"error": "unknown field ignore_eos"}')
+                return
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.end_headers()
@@ -341,10 +348,30 @@ def test_streaming_benchmark_client_measures_ttft_and_itl():
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         url = f"http://127.0.0.1:{srv.server_address[1]}/v1"
-        r = bench_openai.one_request(url, "m", 5)
+        r = bench_openai.one_request(url, "m", "hello", 5)
+        assert bench_openai.ACCEPTED == {"stream_options": True, "ignore_eos": False}   # dropped, recorded
         assert r["tokens"] == 5 and r["usage_reported"]
         assert 0.04 < r["ttft_s"] < 0.5 and 0.015 < r["itl_s"] < 0.1
-        lvl = bench_openai.level(url, "m", concurrency=2, requests=4, max_tokens=5)
-        assert lvl["requests"] == 4 and lvl["output_tokens_per_s"] > 0
+        lvl = bench_openai.level(url, "m", bench_openai.make_prompts(6, 1), concurrency=2, max_tokens=5, with_p99=True)
+        assert lvl["requests"] == 6 and lvl["errors"] == 0 and lvl["ttft_p99"]["n"] == 6
+        assert lvl["replies_at_max_tokens"] == 6 and lvl["output_tokens_per_s"] > 0
+        c1 = bench_openai.level(url, "m", bench_openai.make_prompts(3, 2), concurrency=1, max_tokens=5, with_p99=False)
+        assert "ttft_p99" not in c1 and c1["ttft_p50"]["n"] == 3
     finally:
         srv.shutdown()
+        bench_openai.ACCEPTED.update({k: True for k in bench_openai.ACCEPTED})
+
+
+def test_benchmark_prompts_differ_from_the_first_word_and_repeat_exactly():
+    sys.path.insert(0, str(ROOT / "serving"))
+    import bench_openai as b
+    prompts = b.make_prompts(500, b.TEST_SEED * 100 + 8)
+    assert len({" ".join(p.split()[:10]) for p in prompts}) == 500         # no shared opening to cache
+    assert prompts == b.make_prompts(500, b.TEST_SEED * 100 + 8)            # same prompts for both servers
+    assert b.make_prompts(1, b.WARMUP_SEED)[0] not in prompts               # warm-up caches nothing used
+    assert len({len(p.split()) for p in prompts}) == 1                      # same length
+    shared = b.make_prompts(5, 7, shared_prefix=True)
+    assert len({" ".join(p.split()[:b.SHARED_OPENING_WORDS]) for p in shared}) == 1
+    assert b.pct(list(range(1, 65)), 99)["value_s"] == 64                   # p99 of 64 values is the max
+    assert b.pct(list(range(1, 501)), 99) == {"value_s": 495, "n": 500}
+    assert b.requests_for(1, 64, 500) == 64 and b.requests_for(8, 64, 500) == 500

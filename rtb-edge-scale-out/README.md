@@ -115,10 +115,20 @@ TensorRT-LLM. [`serving/compare_trtllm_vllm.sh`](serving/compare_trtllm_vllm.sh)
 same pinned Qwen2.5-1.5B-Instruct weights with TensorRT-LLM 1.2.1 (`trtllm-serve`, NVIDIA's
 container) and then with vLLM, and drives both with one streaming client
 ([`serving/bench_openai.py`](serving/bench_openai.py), tested against a fake server): time to
-first token, time between tokens and output tokens per second at concurrency 1, 8 and 32,
-with the same prompt and output length. Both get the same limits (4,096-token sequences,
-85% of free GPU memory for the KV cache) and are otherwise untuned; tuning either would
-change the result, which the README will say next to the numbers.
+first token, time between tokens and output tokens per second at concurrency 1, 8 and 32.
+How it keeps the comparison fair:
+- **Every request has its own prompt** of the same length, different from the first word,
+  from a fixed seed, so both servers get the same prompts and prefix caching cannot flatter
+  time to first token. A second run with a shared 300-word opening is reported separately,
+  to show what caching saves. Prefix caching is switched on explicitly in both servers and
+  recorded in the results.
+- **Enough requests for p99:** 500 at concurrency 8 and 32; at concurrency 1, 64 requests and
+  the median only. Every percentile is saved with its count.
+- **Same output length:** every reply is forced to 128 tokens (`ignore_eos`); if a server
+  refuses that, the results say so and give the mean output length next to throughput.
+- **Same limits:** 4,096-token sequences, 85% of free GPU memory for the KV cache; otherwise
+  untuned. Tuning either server would change the result, which the README will say next to
+  the numbers.
 
 ### 3. Never wait for context in the bid path — *Measured (tests)*, [`context/context_fallback.py`](context/context_fallback.py)
 

@@ -6,7 +6,7 @@
 # Needs: Ubuntu 24.04 (or any Linux with Python 3.11+), one NVIDIA GPU with 24 GB (an L4 is
 # the safer choice: it supports an FP8 KV cache natively; an A10G also works), NVIDIA driver
 # 580 or newer (the CUDA 13 PyTorch build that vLLM 0.33 pins needs it), Docker with the
-# NVIDIA Container Toolkit, about 100 GB of free disk. About 90 minutes.
+# NVIDIA Container Toolkit, about 100 GB of free disk. About 2 hours.
 #     git clone https://github.com/saurabh9498/saurabh-rai && cd saurabh-rai && bash gpu_session.sh
 set -uo pipefail
 cd "$(dirname "$0")"

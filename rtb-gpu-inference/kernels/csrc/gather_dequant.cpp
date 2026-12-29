@@ -42,8 +42,22 @@ static torch::Tensor gather_dequant_cpu(torch::Tensor q, torch::Tensor scale, to
   return out;
 }
 
-torch::Tensor gather_dequant(torch::Tensor q, torch::Tensor scale, torch::Tensor offsets, torch::Tensor ids) {
+// Optional: every ID must fall inside its own feature's table. The kernels do no bounds checks
+// (a check inside the CUDA kernel would cost every lookup); this runs before the launch, on the
+// tensors' own device, and synchronises once to read the answer - so it is left off when timing,
+// like check_bounds in embedding_gather.py. It is stricter than the CPU loop's row check: an ID
+// past the end of its table can still land on a valid row of the next table.
+static void check_ids_in_tables(const torch::Tensor& q, const torch::Tensor& offsets, const torch::Tensor& ids) {
+  const auto ends = torch::cat({offsets.slice(0, 1), torch::full({1}, q.size(0), offsets.options())});
+  const auto sizes = (ends - offsets).unsqueeze(0);                        // [1, F] rows per table
+  const bool ok = torch::logical_and(ids >= 0, ids < sizes).all().item<bool>();
+  TORCH_CHECK_INDEX(ok, "an ID is outside its feature's table");
+}
+
+torch::Tensor gather_dequant(torch::Tensor q, torch::Tensor scale, torch::Tensor offsets, torch::Tensor ids,
+                             bool check_bounds) {
   check_inputs(q, scale, offsets, ids);
+  if (check_bounds) check_ids_in_tables(q, offsets, ids);
   if (q.is_cuda()) {
 #ifdef WITH_CUDA
     return gather_dequant_cuda(q, scale, offsets, ids);
@@ -55,5 +69,7 @@ torch::Tensor gather_dequant(torch::Tensor q, torch::Tensor scale, torch::Tensor
 }
 
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {
-  m.def("gather_dequant", &gather_dequant, "Fused offset + INT8 gather + dequantize: ids [B,F] -> float32 [B,F,D]");
+  m.def("gather_dequant", &gather_dequant, "Fused offset + INT8 gather + dequantize: ids [B,F] -> float32 [B,F,D]",
+        pybind11::arg("q"), pybind11::arg("scale"), pybind11::arg("offsets"), pybind11::arg("ids"),
+        pybind11::arg("check_bounds") = false);
 }

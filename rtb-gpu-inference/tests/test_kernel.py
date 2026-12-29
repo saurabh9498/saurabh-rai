@@ -62,3 +62,26 @@ def test_cpp_extension_cpu_build_matches_pytorch_bit_for_bit():
                                    gather_dequant_reference(q, scale, off, ids), rtol=0, atol=0)
     with pytest.raises(RuntimeError):
         ext.gather_dequant(q, scale, off, torch.tensor([[99]]))
+
+
+def test_cpp_extension_bounds_check_catches_an_id_past_its_own_table():
+    """check_bounds runs before dispatch, so the CPU build tests the same check the GPU path uses."""
+    import shutil
+    if not (shutil.which("c++") and shutil.which("ninja")):
+        pytest.skip("needs a C++ compiler and ninja")
+    import torch
+    sys.path.insert(0, str(ROOT))
+    from kernels.cuda_ext import load_extension
+    from kernels.embedding_gather import quantize_rows, table_offsets
+    ext = load_extension()
+    rows = [10, 20]
+    q, scale = quantize_rows(torch.randn(sum(rows), 8))
+    off = table_offsets(rows)
+    spill = torch.tensor([[12, 0]])      # ID 12 is past table 0's 10 rows but lands on row 12 (table 1)
+    ext.gather_dequant(q, scale, off, spill)                               # unchecked: silently wrong row
+    for bad in (spill, torch.tensor([[0, -1]]), torch.tensor([[0, 20]])):
+        with pytest.raises(IndexError, match="outside its feature's table"):
+            ext.gather_dequant(q, scale, off, bad, check_bounds=True)
+    ok = torch.tensor([[9, 19], [0, 0]])
+    torch.testing.assert_close(ext.gather_dequant(q, scale, off, ok, check_bounds=True),
+                               ext.gather_dequant(q, scale, off, ok), rtol=0, atol=0)
