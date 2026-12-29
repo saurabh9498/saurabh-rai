@@ -160,6 +160,26 @@ with `perf_analyzer` at concurrency 1, 4, 16 and 64, one request per client so t
 batcher does the batching. It runs as part of the repo-wide [`gpu_session.sh`](../gpu_session.sh);
 its results go in `results/gpu/` and this section becomes *Measured*.
 
+### 6. A fused kernel for the embedding lookup — *Tested* on CPU; benchmark *Designed*, [`kernels/`](kernels)
+
+Every bid turns 26 (feature, ID) pairs into rows of the INT8 hot cache and converts them to
+FP32 for the scorer: offset, gather, dequantize. In PyTorch that is several GPU kernels with
+intermediate tensors between them, and the model's own `EmbeddingStore` is 26 lookups plus a
+stack. [`kernels/embedding_gather.py`](kernels/embedding_gather.py) does it in one Triton
+kernel (OpenAI's Python GPU-kernel language, not NVIDIA's Triton server): one program per
+(request, feature) pair reads one INT8 row and its scale and writes the FP32 row. Work like
+this is pure memory traffic, so the measure is effective bandwidth against the GPU's peak.
+
+- **Tested:** run through Triton's CPU interpreter, its output is bit-identical to the
+  PyTorch version, including rows wider than one block, widths that are not a power of
+  two, and the last row of every table; dequantized values stay within half a step of the
+  original FP32 rows; out-of-range IDs are refused ([`tests/test_kernel.py`](tests/test_kernel.py)).
+- **Designed:** [`kernels/bench_gather.py`](kernels/bench_gather.py) times it on a GPU
+  against eager PyTorch, `torch.compile` (which can fuse the same operations) and the
+  model's per-table FP32 lookups, at batch 128 and 4,096, and reports bandwidth as a
+  fraction of peak. Whether hand-writing beats `torch.compile` here is an open question
+  the run answers; either result goes in the README.
+
 ## What runs here
 
 | Component | Status | Where |
@@ -171,6 +191,7 @@ its results go in `results/gpu/` and this section becomes *Measured*.
 | Batch-size vs latency/throughput on CPU | **Measured** (CPU only) | [`bench/`](bench), [`results/bench_cpu.json`](results/bench_cpu.json) |
 | INT8 Q/DQ graph (TensorRT Model Optimizer) and its agreement with FP32 | **Measured** (CPU, ONNX Runtime) | [`build/quantize_onnx.py`](build/quantize_onnx.py), [`results/int8_agreement.json`](results/int8_agreement.json) |
 | TensorRT FP16/INT8 engines, Triton serving, `perf_analyzer` latency and throughput | **Designed** (script ready, needs a GPU) | [`build/gpu_build_and_bench.sh`](build/gpu_build_and_bench.sh) |
+| Fused INT8 gather + dequantize kernel (Triton language) | **Tested** (CPU interpreter, bit-identical to PyTorch); GPU benchmark **Designed** | [`kernels/`](kernels) |
 | Kubernetes and KEDA manifests | **Designed** (YAML and key fields validated by tests) | [`deploy/`](deploy) |
 | Triton model configuration | **Designed** (not tested) | [`serving/`](serving) |
 

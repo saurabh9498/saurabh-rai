@@ -110,6 +110,16 @@ and compares bytes per token with the formula (28,672 bytes at 16 bits, 14,336 a
 ([`sizing/parse_kv_logs.py`](sizing/parse_kv_logs.py)). It runs as part of the repo-wide
 [`gpu_session.sh`](../gpu_session.sh).
 
+**TensorRT-LLM against vLLM — *Designed*, not run here.** The design serves the LLM with
+TensorRT-LLM. [`serving/compare_trtllm_vllm.sh`](serving/compare_trtllm_vllm.sh) serves the
+same pinned Qwen2.5-1.5B-Instruct weights with TensorRT-LLM 1.2.1 (`trtllm-serve`, NVIDIA's
+container) and then with vLLM, and drives both with one streaming client
+([`serving/bench_openai.py`](serving/bench_openai.py), tested against a fake server): time to
+first token, time between tokens and output tokens per second at concurrency 1, 8 and 32,
+with the same prompt and output length. Both get the same limits (4,096-token sequences,
+85% of free GPU memory for the KV cache) and are otherwise untuned; tuning either would
+change the result, which the README will say next to the numbers.
+
 ### 3. Never wait for context in the bid path — *Measured (tests)*, [`context/context_fallback.py`](context/context_fallback.py)
 
 The first ad slot can bid ~15 ms after page load, but the page's LLM vector takes
@@ -201,6 +211,7 @@ pages a human ([`alertmanager.yaml`](alerting/alertmanager.yaml), checked with `
 | Prometheus rules, Alertmanager routing | **Designed** (validated with `promtool` and `amtool` in the tests) | [`alerting/`](alerting) |
 | Slurm retrain job | **Designed** | [`training/retrain.sbatch`](training/retrain.sbatch) |
 | KV-cache formula against vLLM's allocation on a real GPU | **Designed** (script ready, needs a GPU) | [`sizing/measure_kv_vllm.sh`](sizing/measure_kv_vllm.sh) |
+| TensorRT-LLM vs vLLM serving latency and throughput, same model and client | **Designed** (script ready, needs a GPU; client tested) | [`serving/`](serving) |
 | Against a real switch, multi-GPU nodes or cluster | **Not covered** | — |
 
 ## Run it

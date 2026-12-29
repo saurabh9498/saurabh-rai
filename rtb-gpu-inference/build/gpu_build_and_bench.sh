@@ -5,7 +5,8 @@
 # Needs: Linux, an NVIDIA GPU (the design targets an A10G; an L4 also works), the NVIDIA
 # driver, Docker with the NVIDIA Container Toolkit, Python 3.11+. Run from rtb-gpu-inference/:
 #     bash build/gpu_build_and_bench.sh
-# Writes results/gpu/: trtexec logs for FP16 and INT8, perf_analyzer CSVs, GPU details.
+# Writes results/gpu/: the kernel benchmark, trtexec logs for FP16 and INT8, perf_analyzer
+# CSVs, GPU details.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -17,9 +18,14 @@ OUT=results/gpu
 mkdir -p "$OUT" serving/model_repository/dlrm_dense/1
 
 pip install -q -r requirements.txt "nvidia-modelopt[onnx]"       # brings onnxruntime
+nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader > "$OUT/gpu.txt"
+# The fused INT8 gather + dequantize kernel against PyTorch (kernels/).
+python kernels/bench_gather.py --out "$OUT/kernel_bench.json" > "$OUT/kernel_bench.log" 2>&1 \
+    || echo "kernel benchmark failed (see $OUT/kernel_bench.log)"
+
 python model/export_onnx.py
 python build/quantize_onnx.py --out "$OUT/int8_agreement.json"        # Q/DQ INT8 graph
-nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader > "$OUT/gpu.txt"
+
 
 # Batch 1 to 128, tuned for 64: the range Triton's dynamic batcher sends (config.pbtxt).
 SHAPES="--minShapes=dense:1x13,embeddings:1x26x64 --optShapes=dense:64x13,embeddings:64x26x64 \

@@ -312,3 +312,39 @@ def test_kv_log_parser_turns_vllm_lines_into_bytes_per_token(tmp_path):
     r = parse_kv_logs.parse(str(log))
     assert r["kv_tokens"] == 74898 and r["measured_bytes_per_token"] == round(2 * 2**30 / 74898)
     assert parse_kv_logs.kv_bytes_per_token(parse_kv_logs.QWEN_1_5B, 2) == 2 * 28 * 2 * 128 * 2
+
+
+def test_streaming_benchmark_client_measures_ttft_and_itl():
+    """bench_openai.py against a fake OpenAI-style server that streams 5 tokens 20 ms apart."""
+    import http.server
+    import time as _t
+    sys.path.insert(0, str(ROOT / "serving"))
+    import bench_openai
+
+    class Fake(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            _t.sleep(0.05)                                            # "prefill"
+            for i in range(5):
+                self.wfile.write(f'data: {{"choices":[{{"delta":{{"content":"t{i}"}}}}]}}\n\n'.encode())
+                self.wfile.flush()
+                _t.sleep(0.02)
+            self.wfile.write(b'data: {"choices":[],"usage":{"completion_tokens":5}}\n\ndata: [DONE]\n\n')
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Fake)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        url = f"http://127.0.0.1:{srv.server_address[1]}/v1"
+        r = bench_openai.one_request(url, "m", 5)
+        assert r["tokens"] == 5 and r["usage_reported"]
+        assert 0.04 < r["ttft_s"] < 0.5 and 0.015 < r["itl_s"] < 0.1
+        lvl = bench_openai.level(url, "m", concurrency=2, requests=4, max_tokens=5)
+        assert lvl["requests"] == 4 and lvl["output_tokens_per_s"] > 0
+    finally:
+        srv.shutdown()
