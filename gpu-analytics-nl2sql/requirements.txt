@@ -7,3 +7,5 @@ pytest>=8.0
 # GPU path (optional): RAPIDS cuDF, installed from NVIDIA's channels on a CUDA machine.
 # segmentation/segment.py uses it automatically when importable.
 # Real-model evaluation (optional): llama-cpp-python, or any OpenAI-compatible endpoint.
+# LoRA fine-tune and transformers backend (optional): torch, transformers, peft.
+# GPU serving (optional): vllm - see serving/vllm/.

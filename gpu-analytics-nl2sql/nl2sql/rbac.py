@@ -83,9 +83,10 @@ def violations(sql: str, role: Role) -> list[str]:
             continue
         if col.table:
             owners = [alias_to_table.get(col.table.lower(), col.table.lower())]
-            if owners[0] in BY_NAME and name not in _all(owners[0]):
-                continue  # a column that does not exist is a mistake, not a policy breach:
-                          # the dry-run rejects it and the Builder gets a retry
+            if owners[0] not in BY_NAME or name not in _all(owners[0]):
+                continue  # an undefined alias or a column that does not exist is a mistake,
+                          # not a policy breach: the dry-run rejects it and the Builder gets
+                          # a retry (the role-scoped connection still holds no restricted data)
         else:
             owners = [t for t in tables_used if t in BY_NAME and name in _all(t)]
             if not owners:

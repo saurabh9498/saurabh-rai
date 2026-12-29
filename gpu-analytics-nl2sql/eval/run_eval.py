@@ -44,7 +44,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from nl2sql.confidence import score  # noqa: E402
-from nl2sql.llm import LocalGGUFLLM, OpenAICompatibleLLM  # noqa: E402
+from nl2sql.llm import HFLocalLLM, LocalGGUFLLM, OpenAICompatibleLLM  # noqa: E402
 from nl2sql.pipeline import BUILDER_PROMPT, Pipeline, extract_sql  # noqa: E402
 from nl2sql.rbac import ADMIN  # noqa: E402
 from nl2sql.warehouse import execute, with_data  # noqa: E402
@@ -99,6 +99,16 @@ def make_llm():
             meta["llama_cpp_python"] = llama_cpp.__version__
         except ImportError:
             pass
+        return llm, meta
+    if os.environ.get("NL2SQL_BACKEND") == "hf":
+        llm = HFLocalLLM()
+        meta = {"backend": "transformers (in-process, CPU, fp32, greedy)",
+                "model": pathlib.Path(llm.model_path).name, "lora_adapter": llm.adapter_path}
+        if llm.adapter_path:
+            run = pathlib.Path(llm.adapter_path) / "training_run.json"
+            if run.exists():
+                t = json.loads(run.read_text())
+                meta["base_revision"] = t.get("base_revision")
         return llm, meta
     llm = OpenAICompatibleLLM()
     return llm, {"backend": "openai-compatible", "model": llm.model, "base_url": llm.base_url}

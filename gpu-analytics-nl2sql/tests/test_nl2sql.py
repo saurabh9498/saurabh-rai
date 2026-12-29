@@ -127,6 +127,8 @@ def test_nonexistent_column_is_a_retryable_mistake_not_a_policy_rejection():
     # and policy rejections are final, so the Builder never got its retry.
     assert violations("SELECT e.views_30d FROM events e", ADMIN) == []
     assert violations("SELECT u.signup_days_ago FROM users u", MARKETING) == ["column users.signup_days_ago"]
+    assert violations("SELECT u.region FROM segments s", ADMIN) == []          # undefined alias
+    assert violations("SELECT user_pii.email FROM users", MARKETING) != []    # real table still checked
     p = pipe([c("SELECT e.views_30d FROM events e"), c("SELECT COUNT(*) FROM events")])
     r = p.ask("how many events")
     assert r.status == "ok" and r.attempts == 2

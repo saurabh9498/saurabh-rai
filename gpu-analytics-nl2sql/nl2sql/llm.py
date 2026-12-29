@@ -72,6 +72,51 @@ class LocalGGUFLLM:
 
 
 @dataclass
+class HFLocalLLM:
+    """A Hugging Face model run in-process (CPU), optionally with a LoRA adapter on top.
+
+    Used to compare the base model with the fine-tuned one (lora/). Greedy decoding; the
+    log-probability of each generated token comes from the model's own scores. Requires
+    torch, transformers and (for an adapter) peft.
+    """
+    model_path: str = os.environ.get("NL2SQL_HF_MODEL", "Qwen/Qwen2.5-Coder-0.5B-Instruct")
+    adapter_path: str | None = os.environ.get("NL2SQL_HF_ADAPTER") or None
+    max_new_tokens: int = 256
+    _model: object = field(default=None, init=False, repr=False)
+    _tok: object = field(default=None, init=False, repr=False)
+
+    def _load(self):
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+        torch.set_num_threads(os.cpu_count() or 1)
+        self._tok = AutoTokenizer.from_pretrained(self.model_path)
+        model = AutoModelForCausalLM.from_pretrained(self.model_path, dtype=torch.float32)
+        if self.adapter_path:
+            from peft import PeftModel
+            model = PeftModel.from_pretrained(model, self.adapter_path)
+        self._model = model.eval()
+
+    def complete(self, prompt: str) -> Completion:
+        import torch
+        if self._model is None:
+            self._load()
+        text = self._tok.apply_chat_template([{"role": "user", "content": prompt}], tokenize=False,
+                                             add_generation_prompt=True)
+        ids = self._tok(text, return_tensors="pt", add_special_tokens=False)["input_ids"]
+        with torch.no_grad():
+            out = self._model.generate(ids, max_new_tokens=self.max_new_tokens, do_sample=False,
+                                       output_scores=True, return_dict_in_generate=True,
+                                       pad_token_id=self._tok.eos_token_id)
+        new = out.sequences[0, ids.shape[1]:]
+        lps = []
+        for step, token in enumerate(new.tolist()):
+            if token == self._tok.eos_token_id:
+                break
+            lps.append(torch.log_softmax(out.scores[step][0].float(), dim=-1)[token].item())
+        return Completion(self._tok.decode(new, skip_special_tokens=True), lps)
+
+
+@dataclass
 class OpenAICompatibleLLM:
     """Chat-completions client that requests token log-probabilities (vLLM, TensorRT-LLM, OpenAI)."""
     base_url: str = os.environ.get("NL2SQL_BASE_URL", "http://localhost:8000/v1")

@@ -8,9 +8,9 @@ is safe, permitted and plausible — and asks a clarifying question when the mod
 > system. It rebuilds the design as runnable, tested code on synthetic data. Every claim is
 > labelled: **Measured** (produced by code here), **Tested** (behaviour verified by tests
 > with a scripted model stand-in), or **Designed** (written to run against a real model or
-> GPU, not run here). The evaluation runs two small open models (1.5B and 7B parameters)
-> on CPU, so its numbers show how the pipeline behaves with real models; they are not the
-> accuracy of the production system.
+> GPU, not run here). The evaluation runs small open models (0.5B to 7B parameters) on
+> CPU, including one fine-tuned here with LoRA, so its numbers show how the pipeline
+> behaves with real models; they are not the accuracy of the production system.
 
 ## The problem
 
@@ -157,9 +157,10 @@ file hashes, settings and every generated query are in [`eval/results/`](eval/re
 - **Access control showed up.** The evaluation runs as `admin`, and the 7B model joined the
   `user_pii` table in three answers it did not need it for. Under `marketing` that table is
   absent from the role's connection (section 2), so those queries could not reach it.
-- **The run found a Judge bug, now fixed.** A column the model invented was reported as
-  "role may not read", and policy rejections are final, so the Builder never got its
-  retry. Non-existent columns now go to the dry-run, which allows a retry; a test covers it.
+- **The runs found a Judge bug, now fixed.** A column the model invented, or a table alias
+  it never defined, was reported as "role may not read", and policy rejections are final,
+  so the Builder never got its retry. Both now go to the dry-run, which allows a retry;
+  a test covers them. Real restricted tables and columns are still rejected as before.
 
 Reproduce, or point the same harness at a larger model on any OpenAI-compatible endpoint
 that returns log-probabilities (vLLM, TensorRT-LLM):
@@ -171,6 +172,52 @@ NL2SQL_BACKEND=local NL2SQL_GGUF=models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf 
 NL2SQL_BASE_URL=http://localhost:8000/v1 NL2SQL_MODEL=<model> python eval/run_eval.py
 ```
 
+### 6. Fine-tuning with LoRA — *Measured* (CPU), [`lora/`](lora)
+
+The evaluation showed the models' main failure is this warehouse's meaning, not SQL
+syntax. That is what a fine-tune on a company's own question/SQL history teaches, so the
+same pipeline was run with a small model before and after a LoRA fine-tune.
+
+- **Data** ([`lora/make_train_data.py`](lora/make_train_data.py)): 136 question → SQL pairs
+  from templates, each checked by running it. No evaluation question or gold SQL is in the
+  training set (five candidates were dropped by that check); concepts overlap on purpose,
+  as they would in real query logs. Each prompt is built exactly as the pipeline builds it.
+- **Training** ([`lora/train_lora.py`](lora/train_lora.py)): Qwen2.5-Coder-0.5B-Instruct,
+  rank 16 on all attention and MLP projections, 8.8M trainable parameters (1.7%), loss on
+  the SQL only, 3 epochs, 25 minutes on 2 CPU cores. The adapter is in
+  [`lora/adapter/`](lora/adapter).
+
+| Model (transformers, CPU) | Mode | Correct | Wrong | Error | Clarified |
+|---|---|---|---|---|---|
+| 0.5B base | Builder only | 4 | 4 | 4 | 0 |
+| 0.5B base | Builder + Judge + gate | 3 | 3 | 2 | 4 |
+| 0.5B + LoRA | Builder only | 5 | 4 | 3 | 0 |
+| 0.5B + LoRA | Builder + Judge + gate | 5 | 5 | 2 | 0 |
+
+*Measured, 12 questions* ([base](eval/results/qwen2.5-coder-0.5b-base.json),
+[LoRA](eval/results/qwen2.5-coder-0.5b-lora.json)). What it shows:
+- **It learned the warehouse's patterns.** Three questions the base model missed came out
+  right: the click-through-rate formula, a 7-day window as `days_ago < 7`, and ranking
+  categories by count.
+- **It also learned a habit.** In training, alias `u` always meant `users`. On two
+  questions it joined `u` to the personal-data table instead and lost answers the base
+  model had right. Net: 5 against 4 correct, too few questions to call it an improvement.
+- **Fine-tuning moved the confidence scores.** The base model's gate asked four clarifying
+  questions (one on a question it had right); after LoRA the model scored 0.89–1.00 on
+  everything and the gate never fired. Thresholds have to be recalibrated after a
+  fine-tune.
+- **The training loss fell from 0.43 to 0.002:** the model fits its 136 examples almost
+  exactly. More varied training data is the fix, not more epochs.
+
+### 7. Serving with vLLM — *Designed* (not run: needs a GPU), [`serving/vllm/`](serving/vllm)
+
+[`serving/vllm/serve_and_eval.sh`](serving/vllm/serve_and_eval.sh) starts one vLLM server
+with the base model and the LoRA adapter (vLLM applies the adapter per request, so one copy
+of the base weights serves both), then runs the same evaluation against each over vLLM's
+OpenAI-compatible API, with log-probabilities. It records the vLLM version and GPU. It has
+not been run here because this environment has no GPU; when it is, its results go in
+[`eval/results/`](eval/results) and this section becomes *Measured*.
+
 ## What runs here
 
 | Component | Status | Where |
@@ -180,7 +227,9 @@ NL2SQL_BASE_URL=http://localhost:8000/v1 NL2SQL_MODEL=<model> python eval/run_ev
 | Schema retrieval, three-layer access control, Judge, confidence gate, retry, execution | **Tested** (36 tests, scripted model) | [`nl2sql/`](nl2sql), [`tests/`](tests) |
 | End-to-end walk-through of the four outcomes | **Measured** (scripted model) | [`demo.py`](demo.py), [`results/demo.txt`](results/demo.txt) |
 | Segmentation on RAPIDS cuDF | **Designed** (same code, needs a GPU) | [`segmentation/`](segmentation) |
-| Builder only vs Builder + Judge vs full pipeline, on a real model | **Measured** (1.5B and 7B open models, CPU, 12 questions) | [`eval/`](eval), [`eval/results/`](eval/results) |
+| Builder only vs Builder + Judge vs full pipeline, on a real model | **Measured** (0.5B, 1.5B and 7B open models, CPU, 12 questions) | [`eval/`](eval), [`eval/results/`](eval/results) |
+| LoRA fine-tune and before/after evaluation | **Measured** (0.5B, CPU) | [`lora/`](lora) |
+| vLLM serving of the base model and the adapter | **Designed** (needs a GPU) | [`serving/vllm/`](serving/vllm) |
 
 ## Run it
 
@@ -192,8 +241,11 @@ pip install -r requirements.txt
 ## Limitations
 
 - The tests use a scripted model stand-in; they check control flow, not SQL quality.
-- The real-model evaluation is 12 questions on synthetic data with 1.5B and 7B models. It
+- The real-model evaluation is 12 questions on synthetic data with 0.5B to 7B models. It
   shows the pipeline's behaviour, not production accuracy, and is too small to compare models.
+- The LoRA training data is template-generated (136 pairs). Real query logs are more varied;
+  this shows the method, not a production fine-tune.
+- The vLLM path is written but has not been run (no GPU here).
 - Grading compares exact result sets, so a correct list of users where the gold query
   returns a count scores as wrong.
 - The confidence thresholds are uncalibrated defaults; the evaluation shows they need
