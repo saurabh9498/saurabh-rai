@@ -3,15 +3,20 @@
 **The engineering behind running computer vision on unattended in-store accelerators.** It
 covers four decisions:
 - **Per-channel INT8 quantization,** so models keep their accuracy at 8 bits.
-- **One generic model plus a tiny label-free calibration per store,** instead of a model per
-  store.
+- **One generic model for every store,** with a label-free per-store calibration that is
+  measured, not assumed: it rescues a fragile model and hurt robust pretrained ones.
 - **Offline-first operation** that survives a long outage.
 - **Staged updates with automatic rollback** for a fleet nobody can walk up to.
 
 > **Honest framing.** This is not client code, and it benchmarks no real deployment or
-> accelerator. The experiments use a small network on scikit-learn's
-> bundled handwritten-digits images, so they run offline on a laptop CPU in about a minute.
-> They show the *mechanisms*. Accuracy numbers from them are not retail-detection numbers.
+> accelerator. Two levels of experiment:
+> - A small network on scikit-learn's bundled handwritten digits runs offline in about a
+>   minute and shows the *mechanisms*; the tests are built on it.
+> - Two ImageNet-pretrained models (MobileNetV3-Large, ResNet-18) on real photographs
+>   (Imagenette, a 10-class subset of ImageNet) check whether the mechanisms hold on real
+>   models: about 25 minutes on a 2-core CPU, [`pretrained/`](pretrained).
+>
+> Neither gives retail-detection accuracy numbers.
 > Every claim is labelled: **Measured** (produced by code here, on that stand-in data),
 > **Tested** (behaviour verified by tests), **Derived** (arithmetic from stated assumptions),
 > or **Designed** (not run here).
@@ -50,8 +55,22 @@ On the stand-in model (540 test images):
 | INT4 weights, INT8 activations | 97.59% | **99.26%** |
 
 This toy network's channel ranges only differ about 2×, so the INT8 gap is a single image.
-Production backbones, especially those with depthwise convolutions, often differ by 10–100×.
-A controlled sweep on synthetic layers isolates that effect:
+On real pretrained models, after folding batch norm, 1,000 test photos
+([`pretrained/real_models.py`](pretrained/real_models.py),
+[`results/real_models.json`](results/real_models.json)):
+
+| Model | Widest channel range ÷ median, worst layer | FP32 | INT8 per-tensor | INT8 per-channel | INT4 per-channel |
+|---|---|---|---|---|---|
+| MobileNetV3-Large (depthwise) | 175× | 99.0% | 63.1% | **98.4%** | 41.1% |
+| ResNet-18 | 8.5× | 97.7% | 95.2% | **97.7%** | 34.3% |
+
+*Measured* (INT8 activations, calibrated on 500 separate photos; folding batch norm changes
+no logit by more than 0.00002). The edge-friendly model is the one per-tensor scales break:
+its depthwise layers have a channel 175 times wider than the median, and per-tensor INT8
+loses 36 points. Per-channel INT8 costs it 0.6 points. INT4 needs more than per-channel
+scales (quantization-aware training or finer groups); the stand-in model hid that.
+
+A controlled sweep on synthetic layers isolates the effect of the channel spread:
 
 | Spread between channels (ratio of standard deviations) | 1× | 16× | 64× | 256× |
 |---|---|---|---|---|
@@ -98,6 +117,32 @@ What it shows:
 
 The fine-tune baseline uses one seed and fixed settings. Calibration images are training
 digits the model already saw clean, now seen through the store's camera.
+
+**On real pretrained models it hurt.** The same calibration, six simulated store cameras
+(gain, offset, white balance, noise, blur), 200 unlabelled photos per store, 1,000 test
+photos scored through each store's camera:
+
+| Model | Generic | Generic, INT8 | BN-calibrated | BN-calibrated, INT8 |
+|---|---|---|---|---|
+| MobileNetV3-Large, mean of 6 stores | **97.3%** | 95.9% | 92.7% | 89.1% |
+| MobileNetV3-Large, worst store | **91.2%** | 86.8% | 80.6% | 75.3% |
+| ResNet-18, mean of 6 stores | **93.5%** | 92.4% | 90.6% | 89.4% |
+| ResNet-18, worst store | **83.4%** | 79.0% | 72.2% | 67.2% |
+
+*Measured.* Calibration lowered MobileNet's accuracy in all six stores and helped ResNet-18
+by at most 0.3 points in two. These models were trained on over a million varied photos, so the
+camera shifts cost them little (99% → 97% for MobileNet), and statistics re-estimated from
+200 photos of one store's scenes are a worse estimate than the training ones. The stand-in
+was trained on clean digits only, so its statistics were badly wrong for a new camera and
+re-estimating them helped. What carries over:
+- **Measure calibration per store; do not assume it.** It is a candidate update, rolled out
+  through the same A/B gate as a new model (section 4),
+  and kept only where it wins.
+- **The generic pretrained model was the better default** for these shifts. INT8 cost it
+  about one point on average, and up to 4.4 points under the harshest camera.
+- **Where calibration does help** is a model trained on narrow data facing a large camera
+  change, like the stand-in. That is a property of the model, which is why it has to be
+  measured.
 
 ### 3. Offline-first — *Tested*, [`edge/buffer.py`](edge/buffer.py)
 
@@ -190,25 +235,31 @@ None of that is run here.
 | Stand-in CNN with batch normalisation, trained on bundled digits | **Measured** | [`model/`](model) |
 | BN folding, per-tensor vs per-channel INT8/INT4, channel-range sweep | **Measured** | [`quantize/`](quantize), [`results/quantization.json`](results/quantization.json) |
 | Per-store BN calibration vs generic vs store-specific models | **Measured** | [`stores/`](stores), [`results/stores.json`](results/stores.json) |
+| The same quantization and calibration on ImageNet-pretrained MobileNetV3 and ResNet-18, real photos | **Measured** (CPU, about 25 minutes) | [`pretrained/`](pretrained), [`results/real_models.json`](results/real_models.json) |
 | Offline store-and-forward buffer | **Tested** | [`edge/`](edge) |
 | Staged rollout with A/B rollback | **Tested** | [`fleet/`](fleet) |
 | Device packing and 72-hour buffer sizing | **Derived** | [`sizing/`](sizing), [`results/sizing.json`](results/sizing.json) |
 | Accelerator toolchain, on-device validation, total-cost comparison | **Designed** (not run) | — |
 
-20 tests in total.
+21 tests in total.
 
 ## Run it
 
 ```bash
 pip install -r requirements.txt
 ./run_all.sh          # experiments, sizing and tests (~1 minute, CPU only)
+
+# Real pretrained models (downloads two models and ~31 MB of photos from Hugging Face):
+pip install timm pyarrow
+python pretrained/real_models.py --data <imagenette 160px validation .parquet> --out results/real_models.json
 ```
 
 ## Limitations
 
-- **The stand-in data is easy.** 8×8 handwritten digits, not retail images, and no detection
-  task; real accuracy and the size of real quantization losses must be measured on real
-  models and data.
+- **No retail data and no detection task.** The real-model check uses ImageNet
+  classification photos; detection models and store footage need their own measurement.
+- **The stand-in data is easy.** 8×8 handwritten digits. Its calibration result did not hold
+  on real pretrained models (section 2).
 - **Store differences are simulated** as camera responses (gain, offset, noise, blur). Real
   stores also differ in layout, products and occlusion, which BN calibration does not fix.
 - **Device sizing uses illustrative inputs,** not vendor specifications or measurements.

@@ -16,6 +16,7 @@ from model.cnn import accuracy, train  # noqa: E402
 from quantize import ptq  # noqa: E402
 from sizing import edge_sizing  # noqa: E402
 from stores import adapt  # noqa: E402
+from pretrained import real_models  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -62,6 +63,23 @@ def test_activation_quantizer_keeps_negative_inputs():
     q(x)
     q.calibrating = False
     assert (q(x) - x).abs().max() < 2.0 / 255
+
+
+def test_generic_bn_folding_is_exact_and_keeps_fused_activations():
+    # real_models.fold_bn works on any network where a BatchNorm directly follows its Conv
+    # (timm's BatchNormAct2d included); here a small residual-free stand-in with an extra
+    # conv that has no batch norm, which must be left alone.
+    torch.manual_seed(0)
+    net = torch.nn.Sequential(torch.nn.Conv2d(3, 8, 3, padding=1), torch.nn.BatchNorm2d(8), torch.nn.ReLU(),
+                              torch.nn.Conv2d(8, 8, 3, padding=1, groups=8, bias=False), torch.nn.BatchNorm2d(8),
+                              torch.nn.Conv2d(8, 4, 1))
+    for bn in (net[1], net[4]):
+        bn.running_mean.uniform_(-1, 1); bn.running_var.uniform_(0.5, 2); bn.weight.data.uniform_(0.5, 2)
+    net.eval()
+    folded = real_models.fold_bn(net)
+    x = torch.randn(4, 3, 16, 16)
+    torch.testing.assert_close(folded(x), net(x), rtol=1e-4, atol=1e-5)
+    assert folded.folded_pairs == 2
 
 
 # --- per-store calibration ----------------------------------------------------------------------

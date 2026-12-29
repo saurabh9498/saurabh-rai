@@ -1,0 +1,332 @@
+{
+  "data": {
+    "dataset": "frgfm/imagenette 160px validation",
+    "revision": "7436da8254e74379ed1da50c7baec5f45682772b",
+    "classes": [
+      "tench",
+      "English springer",
+      "cassette player",
+      "chain saw",
+      "church",
+      "French horn",
+      "garbage truck",
+      "gas pump",
+      "golf ball",
+      "parachute"
+    ],
+    "calibration_images": 500,
+    "test_images": 1000
+  },
+  "models": [
+    {
+      "quantization": {
+        "model": "mobilenetv3_large_100.ra_in1k",
+        "revision": "96f46a1c52932f27492dff66c72378eb99b443a7",
+        "bn_layers_folded": 46,
+        "fold_max_logit_change": 1.23e-05,
+        "channel_spread": {
+          "conv_layers": 63,
+          "median_max_to_median_channel_range": 4.1,
+          "worst_layer_max_to_median_channel_range": 174.8
+        },
+        "test_images": 1000,
+        "accuracy": {
+          "fp32": 0.99,
+          "w8_per_tensor_a8": 0.631,
+          "w8_per_channel_a8": 0.984,
+          "w8_per_tensor_weights_only": 0.634,
+          "w8_per_channel_weights_only": 0.988,
+          "w4_per_channel_a8": 0.411
+        }
+      },
+      "stores": {
+        "model": "mobilenetv3_large_100.ra_in1k",
+        "stores": 6,
+        "unlabelled_images_per_store": 200,
+        "clean_test_accuracy": 0.99,
+        "mean_accuracy": {
+          "generic": 0.9728,
+          "generic_int8": 0.9585,
+          "calibrated": 0.9265,
+          "calibrated_int8": 0.8905
+        },
+        "worst_store_accuracy": {
+          "generic": 0.912,
+          "generic_int8": 0.868,
+          "calibrated": 0.806,
+          "calibrated_int8": 0.753
+        },
+        "per_store_artifact_values": {
+          "calibration": 24400,
+          "whole_model": 5483032
+        },
+        "per_store": [
+          {
+            "store": 0,
+            "camera": {
+              "gain": 0.85,
+              "offset": 0.06,
+              "noise": 0.055,
+              "blur": 0.15,
+              "tint_rgb": [
+                0.91,
+                1.05,
+                0.98
+              ]
+            },
+            "generic": 0.986,
+            "generic_int8": 0.979,
+            "calibrated": 0.959,
+            "calibrated_int8": 0.918
+          },
+          {
+            "store": 1,
+            "camera": {
+              "gain": 0.95,
+              "offset": -0.17,
+              "noise": 0.089,
+              "blur": 0.1,
+              "tint_rgb": [
+                0.88,
+                0.91,
+                0.89
+              ]
+            },
+            "generic": 0.973,
+            "generic_int8": 0.966,
+            "calibrated": 0.905,
+            "calibrated_int8": 0.89
+          },
+          {
+            "store": 2,
+            "camera": {
+              "gain": 0.43,
+              "offset": 0.23,
+              "noise": 0.024,
+              "blur": 0.32,
+              "tint_rgb": [
+                1.01,
+                0.95,
+                0.92
+              ]
+            },
+            "generic": 0.984,
+            "generic_int8": 0.972,
+            "calibrated": 0.955,
+            "calibrated_int8": 0.895
+          },
+          {
+            "store": 3,
+            "camera": {
+              "gain": 0.45,
+              "offset": -0.13,
+              "noise": 0.068,
+              "blur": 0.6,
+              "tint_rgb": [
+                0.93,
+                0.95,
+                1.1
+              ]
+            },
+            "generic": 0.912,
+            "generic_int8": 0.868,
+            "calibrated": 0.806,
+            "calibrated_int8": 0.753
+          },
+          {
+            "store": 4,
+            "camera": {
+              "gain": 1.76,
+              "offset": -0.06,
+              "noise": 0.041,
+              "blur": 0.54,
+              "tint_rgb": [
+                0.84,
+                0.81,
+                0.87
+              ]
+            },
+            "generic": 0.989,
+            "generic_int8": 0.982,
+            "calibrated": 0.963,
+            "calibrated_int8": 0.952
+          },
+          {
+            "store": 5,
+            "camera": {
+              "gain": 1.46,
+              "offset": -0.05,
+              "noise": 0.03,
+              "blur": 0.1,
+              "tint_rgb": [
+                0.98,
+                1.06,
+                1.12
+              ]
+            },
+            "generic": 0.993,
+            "generic_int8": 0.984,
+            "calibrated": 0.971,
+            "calibrated_int8": 0.935
+          }
+        ]
+      }
+    },
+    {
+      "quantization": {
+        "model": "resnet18.a1_in1k",
+        "revision": "491b427b45c94c7fb0e78b5474cc919aff584bbf",
+        "bn_layers_folded": 20,
+        "fold_max_logit_change": 1.34e-05,
+        "channel_spread": {
+          "conv_layers": 20,
+          "median_max_to_median_channel_range": 4.9,
+          "worst_layer_max_to_median_channel_range": 8.5
+        },
+        "test_images": 1000,
+        "accuracy": {
+          "fp32": 0.977,
+          "w8_per_tensor_a8": 0.952,
+          "w8_per_channel_a8": 0.977,
+          "w8_per_tensor_weights_only": 0.955,
+          "w8_per_channel_weights_only": 0.977,
+          "w4_per_channel_a8": 0.343
+        }
+      },
+      "stores": {
+        "model": "resnet18.a1_in1k",
+        "stores": 6,
+        "unlabelled_images_per_store": 200,
+        "clean_test_accuracy": 0.977,
+        "mean_accuracy": {
+          "generic": 0.9345,
+          "generic_int8": 0.9242,
+          "calibrated": 0.9055,
+          "calibrated_int8": 0.8935
+        },
+        "worst_store_accuracy": {
+          "generic": 0.834,
+          "generic_int8": 0.79,
+          "calibrated": 0.722,
+          "calibrated_int8": 0.672
+        },
+        "per_store_artifact_values": {
+          "calibration": 9600,
+          "whole_model": 11689512
+        },
+        "per_store": [
+          {
+            "store": 0,
+            "camera": {
+              "gain": 0.85,
+              "offset": 0.06,
+              "noise": 0.055,
+              "blur": 0.15,
+              "tint_rgb": [
+                0.91,
+                1.05,
+                0.98
+              ]
+            },
+            "generic": 0.948,
+            "generic_int8": 0.942,
+            "calibrated": 0.949,
+            "calibrated_int8": 0.951
+          },
+          {
+            "store": 1,
+            "camera": {
+              "gain": 0.95,
+              "offset": -0.17,
+              "noise": 0.089,
+              "blur": 0.1,
+              "tint_rgb": [
+                0.88,
+                0.91,
+                0.89
+              ]
+            },
+            "generic": 0.93,
+            "generic_int8": 0.925,
+            "calibrated": 0.892,
+            "calibrated_int8": 0.882
+          },
+          {
+            "store": 2,
+            "camera": {
+              "gain": 0.43,
+              "offset": 0.23,
+              "noise": 0.024,
+              "blur": 0.32,
+              "tint_rgb": [
+                1.01,
+                0.95,
+                0.92
+              ]
+            },
+            "generic": 0.953,
+            "generic_int8": 0.949,
+            "calibrated": 0.956,
+            "calibrated_int8": 0.957
+          },
+          {
+            "store": 3,
+            "camera": {
+              "gain": 0.45,
+              "offset": -0.13,
+              "noise": 0.068,
+              "blur": 0.6,
+              "tint_rgb": [
+                0.93,
+                0.95,
+                1.1
+              ]
+            },
+            "generic": 0.834,
+            "generic_int8": 0.79,
+            "calibrated": 0.722,
+            "calibrated_int8": 0.672
+          },
+          {
+            "store": 4,
+            "camera": {
+              "gain": 1.76,
+              "offset": -0.06,
+              "noise": 0.041,
+              "blur": 0.54,
+              "tint_rgb": [
+                0.84,
+                0.81,
+                0.87
+              ]
+            },
+            "generic": 0.966,
+            "generic_int8": 0.963,
+            "calibrated": 0.958,
+            "calibrated_int8": 0.947
+          },
+          {
+            "store": 5,
+            "camera": {
+              "gain": 1.46,
+              "offset": -0.05,
+              "noise": 0.03,
+              "blur": 0.1,
+              "tint_rgb": [
+                0.98,
+                1.06,
+                1.12
+              ]
+            },
+            "generic": 0.976,
+            "generic_int8": 0.976,
+            "calibrated": 0.956,
+            "calibrated_int8": 0.952
+          }
+        ]
+      }
+    }
+  ],
+  "wall_clock_s": 1502,
+  "cpu_threads": 2
+}
