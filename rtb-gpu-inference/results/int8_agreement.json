@@ -1,0 +1,10 @@
+{
+  "method": "entropy",
+  "calibration_requests": 2048,
+  "test_requests": 20000,
+  "qdq_nodes": 10,
+  "max_abs_click_prob_change": 0.0222,
+  "mean_abs_click_prob_change": 0.002423,
+  "pairwise_order_agreement": 0.99063,
+  "note": "Agreement with FP32 on synthetic requests through ONNX Runtime's Q/DQ emulation (CPU). Accuracy on real traffic and TensorRT's own INT8 kernels are measured on the GPU."
+}

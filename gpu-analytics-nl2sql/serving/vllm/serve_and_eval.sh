@@ -2,8 +2,8 @@
 # Serve the base model and the LoRA adapter with vLLM on one NVIDIA GPU, then run the
 # same 12-question evaluation against both. Designed - not run in this repo (no GPU here).
 #
-# Needs: Linux, one NVIDIA GPU with ~8 GB+ (an A10G or L4 is plenty for 0.5B), CUDA drivers,
-# Python 3.10+. Run from gpu-analytics-nl2sql/:   bash serving/vllm/serve_and_eval.sh
+# Needs: Linux, one NVIDIA GPU with ~8 GB+ (an A10G or L4 is plenty for 0.5B), NVIDIA driver
+# 580+, Python 3.11+. Run from gpu-analytics-nl2sql/:   bash serving/vllm/serve_and_eval.sh
 # Writes eval/results/vllm-*.json and eval/results/vllm-env.txt.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -13,7 +13,7 @@ REVISION=ea3f2471cf1b1f0db85067f1ef93848e38e88c25   # same revision the adapter 
 ADAPTER=lora/adapter
 PORT=8000
 
-pip install -q -r requirements.txt vllm
+pip install -q -r requirements.txt vllm==0.33.0
 ./run_all.sh > /dev/null                            # synthetic data + segments the eval needs
 
 # One server, two models: the base and the base + adapter. vLLM applies the adapter per
@@ -22,7 +22,7 @@ vllm serve "$BASE" --revision "$REVISION" --tokenizer-revision "$REVISION" --por
     --enable-lora --max-lora-rank 16 --lora-modules nl2sql-lora="$ADAPTER" \
     > eval/results/vllm-server.log 2>&1 &
 SERVER=$!
-trap 'kill $SERVER 2>/dev/null || true' EXIT
+trap 'kill $SERVER 2>/dev/null; wait $SERVER 2>/dev/null || true' EXIT
 until curl -sf "http://localhost:$PORT/v1/models" > /dev/null; do
     kill -0 $SERVER 2>/dev/null || { echo "vLLM exited; see eval/results/vllm-server.log"; exit 1; }
     sleep 5

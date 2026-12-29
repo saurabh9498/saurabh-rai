@@ -1,1 +1,4 @@
 .DS_Store
+gpu_results.tgz
+gpu_session_*.log
+.venv-*/

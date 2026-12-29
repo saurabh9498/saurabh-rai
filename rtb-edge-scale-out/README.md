@@ -101,6 +101,15 @@ TP must divide the 8 KV heads, so 3 is not an option. These cards have no NVLink
 TP=4 group communicates over PCIe Gen5. That is fine for throughput, but it makes the
 group as fast as its slowest card — which drives the thermal rule in decision 5.
 
+**Checking the formula on a real GPU — *Designed*, not run here.** A 70B model on four
+96 GB cards cannot be rented by the hour, but the formula is the same for any model.
+[`sizing/measure_kv_vllm.sh`](sizing/measure_kv_vllm.sh) starts vLLM with
+Qwen2.5-1.5B-Instruct (28 layers, 2 KV heads, head dim 128) with a 16-bit and then an FP8
+KV cache, reads from vLLM's log how much memory the KV cache got and how many tokens fit,
+and compares bytes per token with the formula (28,672 bytes at 16 bits, 14,336 at FP8)
+([`sizing/parse_kv_logs.py`](sizing/parse_kv_logs.py)). It runs as part of the repo-wide
+[`gpu_session.sh`](../gpu_session.sh).
+
 ### 3. Never wait for context in the bid path — *Measured (tests)*, [`context/context_fallback.py`](context/context_fallback.py)
 
 The first ad slot can bid ~15 ms after page load, but the page's LLM vector takes
@@ -191,7 +200,8 @@ pages a human ([`alertmanager.yaml`](alerting/alertmanager.yaml), checked with `
 | KV-cache, TP, fleet and recovery sizing | **Derived** (scripts + tests) | [`sizing/`](sizing), [`training/`](training) |
 | Prometheus rules, Alertmanager routing | **Designed** (validated with `promtool` and `amtool` in the tests) | [`alerting/`](alerting) |
 | Slurm retrain job | **Designed** | [`training/retrain.sbatch`](training/retrain.sbatch) |
-| Against a real switch, GPUs or cluster | **Not covered** | — |
+| KV-cache formula against vLLM's allocation on a real GPU | **Designed** (script ready, needs a GPU) | [`sizing/measure_kv_vllm.sh`](sizing/measure_kv_vllm.sh) |
+| Against a real switch, multi-GPU nodes or cluster | **Not covered** | — |
 
 ## Run it
 

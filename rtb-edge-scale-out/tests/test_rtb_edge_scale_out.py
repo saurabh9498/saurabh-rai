@@ -302,3 +302,13 @@ def test_breaker_rules_use_15s_persistence():
     doc = yaml.safe_load((ROOT / "alerting/prometheus-rules.yaml").read_text())
     rules = [r for g in doc["groups"] for r in g["rules"] if r.get("labels", {}).get("route") == "breaker"]
     assert rules and all(r["for"] == "15s" for r in rules)
+
+
+def test_kv_log_parser_turns_vllm_lines_into_bytes_per_token(tmp_path):
+    sys.path.insert(0, str(ROOT / "sizing"))
+    import parse_kv_logs
+    log = tmp_path / "vllm.log"
+    log.write_text("INFO Available KV cache memory: 2.00 GiB\nINFO GPU KV cache size: 74,898 tokens\n")
+    r = parse_kv_logs.parse(str(log))
+    assert r["kv_tokens"] == 74898 and r["measured_bytes_per_token"] == round(2 * 2**30 / 74898)
+    assert parse_kv_logs.kv_bytes_per_token(parse_kv_logs.QWEN_1_5B, 2) == 2 * 28 * 2 * 128 * 2

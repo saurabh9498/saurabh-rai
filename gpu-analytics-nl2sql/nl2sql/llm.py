@@ -126,6 +126,7 @@ class OpenAICompatibleLLM:
 
     def complete(self, prompt: str) -> Completion:
         body = json.dumps({"model": self.model, "temperature": self.temperature, "logprobs": True,
+                           "max_tokens": 256,          # same cap as the local backends
                            "messages": [{"role": "user", "content": prompt}]}).encode()
         req = urllib.request.Request(f"{self.base_url}/chat/completions", data=body, method="POST")
         req.add_header("Content-Type", "application/json")

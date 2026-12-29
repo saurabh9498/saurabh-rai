@@ -8,3 +8,4 @@ pytest>=8.0
 
 # GPU-only parts (build/), installed on the A10G builder node, not here:
 #   tensorrt (trtexec), pycuda, tritonserver container nvcr.io/nvidia/tritonserver:24.08-py3
+# INT8 Q/DQ graph (optional, build/quantize_onnx.py): nvidia-modelopt[onnx], onnxruntime.

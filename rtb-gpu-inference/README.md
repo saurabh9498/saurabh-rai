@@ -121,8 +121,11 @@ Two traps sit in this table.
 - **Compile on the target silicon.** TensorRT picks kernels for the exact GPU it builds on,
   so the engine is built on a transient A10G builder node
   ([`build/build_engine.sh`](build/build_engine.sh)).
-- **KL-divergence INT8 calibration** on real traffic, so rare activation outliers do not
-  stretch the quantization scale ([`build/calibrator.py`](build/calibrator.py)).
+- **KL-divergence (entropy) INT8 calibration** on real traffic, so rare activation outliers
+  do not stretch the quantization scale. Two versions: TensorRT 8.6's in-build calibrator
+  ([`build/calibrator.py`](build/calibrator.py)), and the TensorRT 10 path, explicit Q/DQ
+  nodes inserted by NVIDIA TensorRT Model Optimizer
+  ([`build/quantize_onnx.py`](build/quantize_onnx.py)), which runs here (below).
 - **Dynamic batching capped at 5 ms and 128 requests**, matching the queue slice of the
   latency budget ([`config.pbtxt`](serving/model_repository/dlrm_dense/config.pbtxt)).
 - **Autoscaling on GPU queue time, not CPU.** CPU lags bursty bid traffic. KEDA scales
@@ -135,6 +138,28 @@ Two traps sit in this table.
 - **A 5-second preStop hook**, so a spot-instance reclaim drains the in-flight batch
   instead of dropping it.
 
+**INT8 graph, checked on CPU — *Measured*.** Model Optimizer quantizes the exported scorer
+with entropy calibration on 2,048 requests; ONNX Runtime then compares it with the FP32
+graph on 20,000 other requests ([`results/int8_agreement.json`](results/int8_agreement.json)):
+- All six linear layers and the feature interaction are quantized (10 Q/DQ pairs).
+- The INT8 graph ranks **99.1%** of request pairs in the same order as FP32 (ranking is
+  what the auction uses); predicted click probability moves by 0.0024 on average, at most
+  0.022.
+- Two defaults had to be overridden to get there, both worth knowing: Model Optimizer
+  quantizes only MatMul unless told to include Gemm, and without serving shapes it assumes
+  batch 1, treats every layer as a matrix-vector product that cannot use Tensor Cores, and
+  leaves it in FP32.
+
+The stand-in scorer is not trained and the requests are synthetic, so this is agreement
+with FP32, not accuracy on bid traffic.
+
+**On a GPU — *Designed*, not run here.** [`build/gpu_build_and_bench.sh`](build/gpu_build_and_bench.sh)
+builds FP16 and INT8 engines with `trtexec` (NGC TensorRT 24.08), serves the INT8 engine
+with the repo's Triton configuration, and measures end-to-end throughput and p99 latency
+with `perf_analyzer` at concurrency 1, 4, 16 and 64, one request per client so the dynamic
+batcher does the batching. It runs as part of the repo-wide [`gpu_session.sh`](../gpu_session.sh);
+its results go in `results/gpu/` and this section becomes *Measured*.
+
 ## What runs here
 
 | Component | Status | Where |
@@ -144,7 +169,8 @@ Two traps sit in this table.
 | Training memory, VRAM and latency sizing | **Derived** (scripts + tests) | [`sizing/`](sizing) |
 | Hot-cache hit rate vs traffic skew | **Measured** (simulation) | [`sim/`](sim) |
 | Batch-size vs latency/throughput on CPU | **Measured** (CPU only) | [`bench/`](bench), [`results/bench_cpu.json`](results/bench_cpu.json) |
-| TensorRT INT8 build and calibration | **Designed** (needs an A10G) | [`build/`](build) |
+| INT8 Q/DQ graph (TensorRT Model Optimizer) and its agreement with FP32 | **Measured** (CPU, ONNX Runtime) | [`build/quantize_onnx.py`](build/quantize_onnx.py), [`results/int8_agreement.json`](results/int8_agreement.json) |
+| TensorRT FP16/INT8 engines, Triton serving, `perf_analyzer` latency and throughput | **Designed** (script ready, needs a GPU) | [`build/gpu_build_and_bench.sh`](build/gpu_build_and_bench.sh) |
 | Kubernetes and KEDA manifests | **Designed** (YAML and key fields validated by tests) | [`deploy/`](deploy) |
 | Triton model configuration | **Designed** (not tested) | [`serving/`](serving) |
 
