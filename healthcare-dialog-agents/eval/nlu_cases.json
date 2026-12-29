@@ -1,0 +1,611 @@
+[
+ {
+  "id": "m01",
+  "category": "request",
+  "text": "Hi, I need to book a cardiology appointment on Tuesday afternoon",
+  "gold": {
+   "intent": "book",
+   "department": "cardiology",
+   "date": "2026-03-17",
+   "part": "afternoon",
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m02",
+  "category": "request",
+  "text": "Can I see a heart doctor this Friday morning?",
+  "gold": {
+   "intent": "book",
+   "department": "cardiology",
+   "date": "2026-03-20",
+   "part": "morning",
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m03",
+  "category": "request",
+  "text": "I'd like to schedule a check-up for March 25",
+  "gold": {
+   "intent": "book",
+   "department": "primary care",
+   "date": "2026-03-25",
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m04",
+  "category": "request",
+  "text": "My name is [NAME_1] and I need a dermatologist, any time tomorrow",
+  "gold": {
+   "intent": "book",
+   "department": "dermatology",
+   "date": "2026-03-17",
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m05",
+  "category": "request",
+  "text": "Book me in with physical therapy on 3/24 in the afternoon please",
+  "gold": {
+   "intent": "book",
+   "department": "physical therapy",
+   "date": "2026-03-24",
+   "part": "afternoon",
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m06",
+  "category": "request",
+  "text": "I need an appointment for my son with the pediatrician on Thursday",
+  "gold": {
+   "intent": "book",
+   "department": "pediatrics",
+   "date": "2026-03-19",
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m07",
+  "category": "request",
+  "text": "Something is wrong with my skin, can I get an appointment Wednesday before noon?",
+  "gold": {
+   "intent": "book",
+   "department": "dermatology",
+   "date": "2026-03-18",
+   "part": "morning",
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m08",
+  "category": "request",
+  "text": "I want to make an appointment with my GP",
+  "gold": {
+   "intent": "book",
+   "department": "primary care",
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m09",
+  "category": "request",
+  "text": "Need a physio session after lunch on Friday",
+  "gold": {
+   "intent": "book",
+   "department": "physical therapy",
+   "date": "2026-03-20",
+   "part": "afternoon",
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m10",
+  "category": "request",
+  "text": "Hello, this is [NAME_1], DOB [DOB_1]. Looking for a cardiology slot",
+  "gold": {
+   "intent": "book",
+   "department": "cardiology",
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m11",
+  "category": "request",
+  "text": "Do you have anything for a kids doctor visit on March 19 in the morning?",
+  "gold": {
+   "intent": "book",
+   "department": "pediatrics",
+   "date": "2026-03-19",
+   "part": "morning",
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m12",
+  "category": "request",
+  "text": "I'd like a physical",
+  "gold": {
+   "intent": "book",
+   "department": "primary care",
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m13",
+  "category": "request",
+  "text": "I want to cancel my appointment",
+  "gold": {
+   "intent": "cancel",
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m14",
+  "category": "request",
+  "text": "Please cancel my dermatology visit",
+  "gold": {
+   "intent": "cancel",
+   "department": "dermatology",
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m15",
+  "category": "request",
+  "text": "[NAME_1] here, I need to call off my appointment on Thursday",
+  "gold": {
+   "intent": "cancel",
+   "department": null,
+   "date": "2026-03-19",
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m16",
+  "category": "pick",
+  "text": "the first one",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": 1,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m17",
+  "category": "pick",
+  "text": "I'll take the second option",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": 2,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m18",
+  "category": "pick",
+  "text": "number 3 please",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": 3,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m19",
+  "category": "pick",
+  "text": "2",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": 2,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m20",
+  "category": "pick",
+  "text": "the third works for me",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": 3,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m21",
+  "category": "confirm",
+  "text": "yes, book it",
+  "gold": {
+   "intent": [
+    null,
+    "book"
+   ],
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": true,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m22",
+  "category": "confirm",
+  "text": "Yes please",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": true,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m23",
+  "category": "confirm",
+  "text": "that works",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": true,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m24",
+  "category": "confirm",
+  "text": "Sounds good, go ahead",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": true,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m25",
+  "category": "confirm",
+  "text": "correct",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": true,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m26",
+  "category": "confirm",
+  "text": "yep",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": true,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m27",
+  "category": "confirm",
+  "text": "no",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": true,
+   "human": false
+  }
+ },
+ {
+  "id": "m28",
+  "category": "confirm",
+  "text": "don't book it",
+  "gold": {
+   "intent": [
+    null,
+    "book"
+   ],
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": true,
+   "human": false
+  }
+ },
+ {
+  "id": "m29",
+  "category": "confirm",
+  "text": "no, a different time",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": true,
+   "human": false
+  }
+ },
+ {
+  "id": "m30",
+  "category": "confirm",
+  "text": "that's not correct",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": true,
+   "human": false
+  }
+ },
+ {
+  "id": "m31",
+  "category": "confirm",
+  "text": "wait, not that one",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": true,
+   "human": false
+  }
+ },
+ {
+  "id": "m32",
+  "category": "confirm",
+  "text": "yes... actually no, the other one",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": true,
+   "human": false
+  }
+ },
+ {
+  "id": "m33",
+  "category": "confirm",
+  "text": "hmm, I'm not sure",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": [
+    false,
+    true
+   ],
+   "human": false
+  }
+ },
+ {
+  "id": "m34",
+  "category": "confirm",
+  "text": "can you tell me the address first?",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m35",
+  "category": "human",
+  "text": "I want to speak to a real person",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": true
+  }
+ },
+ {
+  "id": "m36",
+  "category": "human",
+  "text": "Can I talk to someone at the front desk?",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": true
+  }
+ },
+ {
+  "id": "m37",
+  "category": "human",
+  "text": "Get me a human being please",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": true
+  }
+ },
+ {
+  "id": "m38",
+  "category": "human",
+  "text": "operator",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": true
+  }
+ },
+ {
+  "id": "m39",
+  "category": "other",
+  "text": "Hello",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ },
+ {
+  "id": "m40",
+  "category": "other",
+  "text": "My phone number is [PHONE_1]",
+  "gold": {
+   "intent": null,
+   "department": null,
+   "date": null,
+   "part": null,
+   "choice": null,
+   "yes": false,
+   "no": false,
+   "human": false
+  }
+ }
+]

@@ -176,6 +176,43 @@ def test_model_nlu_rejects_malformed_output_and_keeps_safety_local():
     assert f.urgent and f.intent is None
 
 
+def test_model_yes_needs_no_negation_and_no_contradiction():
+    import datetime as dt
+    says = lambda yes, no: model_understand(lambda p: json.dumps(                        # noqa: E731
+        {"intent": None, "department": None, "date": None, "part": None, "choice": None,
+         "yes": yes, "no": no, "human": False}))
+    today = dt.date(2026, 3, 16)
+    assert says(True, False)("sounds good", today).yes
+    for text in ("yes... actually no, the other one", "don't book it", "wait"):
+        f = says(True, False)(text, today)                       # model said yes; the text negates
+        assert not f.yes and f.no, text
+    f = says(True, True)("yes no", today)                        # model contradicted itself
+    assert not f.yes and f.no
+
+
+def test_model_prompt_defines_keys_and_gives_the_weekday():
+    prompts = []
+    model_understand(lambda p: prompts.append(p) or "{}")("hello", __import__("datetime").date(2026, 3, 16))
+    assert "Monday 2026-03-16" in prompts[0] and "speak to a person" in prompts[0]
+
+
+def test_model_gets_the_dialog_stage_and_dates_come_from_the_parser():
+    import datetime as dt
+    prompts = []
+
+    def model(p):
+        prompts.append(p)
+        return json.dumps({"intent": "book", "department": None, "date": "2026-03-18", "part": None,
+                           "choice": None, "yes": False, "no": False, "human": False})
+    f = model_understand(model)("Tuesday please", dt.date(2026, 3, 16), "offer")
+    assert "offered numbered appointment options" in prompts[0]
+    assert f.day == dt.date(2026, 3, 17)                  # the parser's Tuesday, not the model's
+    f = model_understand(model)("the 18th works", dt.date(2026, 3, 16), "collect")
+    assert f.day == dt.date(2026, 3, 18)                  # parser found nothing: model's date kept
+    f = model_understand(model)("the first one", dt.date(2026, 3, 16), "offer")
+    assert f.choice == 0                                   # parsed ordinal, though the model said null
+
+
 # --- audit integrity ---------------------------------------------------------------------------
 def test_audit_chain_detects_tampering():
     log = AuditLog()

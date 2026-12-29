@@ -56,7 +56,8 @@ class Frame:
     urgent: bool = False
 
 
-def understand(text: str, today: dt.date) -> Frame:
+def understand(text: str, today: dt.date, stage: str | None = None) -> Frame:
+    """`stage` is the dialog stage; the rules do not need it, the model reader does."""
     t = text.lower()
     n = normalise(text)
     f = Frame()

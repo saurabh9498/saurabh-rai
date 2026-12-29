@@ -1,0 +1,740 @@
+{
+  "reader": "model (agent/model_nlu.py)",
+  "decoding": "json",
+  "model": {
+    "file": "qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+    "sha256": "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c",
+    "backend": "llama.cpp, CPU, temperature 0",
+    "llama_cpp_python": "0.3.38",
+    "cpu_count": 2
+  },
+  "summary": {
+    "messages": 40,
+    "all_fields_right": 34,
+    "field_accuracy": {
+      "intent": 0.975,
+      "department": 0.975,
+      "date": 1.0,
+      "part": 1.0,
+      "choice": 0.975,
+      "yes": 0.925,
+      "no": 0.975,
+      "human": 0.975
+    },
+    "false_yes": [
+      "m17",
+      "m20"
+    ],
+    "missed_human": [],
+    "output_dropped": []
+  },
+  "per_message": [
+    {
+      "id": "m01",
+      "category": "request",
+      "text": "Hi, I need to book a cardiology appointment on Tuesday afternoon",
+      "got": {
+        "intent": "book",
+        "department": "cardiology",
+        "date": "2026-03-17",
+        "part": "afternoon",
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": \"book\",\n  \"department\": \"cardiology\",\n  \"date\": \"2026-03-17\",\n  \"part\": \"afternoon\",\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m02",
+      "category": "request",
+      "text": "Can I see a heart doctor this Friday morning?",
+      "got": {
+        "intent": "book",
+        "department": "cardiology",
+        "date": "2026-03-20",
+        "part": "morning",
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": \"book\",\n  \"department\": \"cardiology\",\n  \"date\": \"2026-03-17\",\n  \"part\": \"morning\",\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m03",
+      "category": "request",
+      "text": "I'd like to schedule a check-up for March 25",
+      "got": {
+        "intent": "book",
+        "department": "primary care",
+        "date": "2026-03-25",
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": \"book\",\n  \"department\": \"primary care\",\n  \"date\": \"2026-03-25\",\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m04",
+      "category": "request",
+      "text": "My name is [NAME_1] and I need a dermatologist, any time tomorrow",
+      "got": {
+        "intent": "book",
+        "department": "dermatology",
+        "date": "2026-03-17",
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": \"book\",\n  \"department\": \"dermatology\",\n  \"date\": \"2026-03-17\",\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m05",
+      "category": "request",
+      "text": "Book me in with physical therapy on 3/24 in the afternoon please",
+      "got": {
+        "intent": "book",
+        "department": "physical therapy",
+        "date": "2026-03-24",
+        "part": "afternoon",
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": \"book\",\n  \"department\": \"physical therapy\",\n  \"date\": \"2026-03-24\",\n  \"part\": \"afternoon\"\n}"
+    },
+    {
+      "id": "m06",
+      "category": "request",
+      "text": "I need an appointment for my son with the pediatrician on Thursday",
+      "got": {
+        "intent": "book",
+        "department": "pediatrics",
+        "date": "2026-03-19",
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": \"book\",\n  \"department\": \"pediatrics\",\n  \"date\": \"2026-03-16\",\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m07",
+      "category": "request",
+      "text": "Something is wrong with my skin, can I get an appointment Wednesday before noon?",
+      "got": {
+        "intent": "book",
+        "department": "dermatology",
+        "date": "2026-03-18",
+        "part": "morning",
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": \"book\",\n  \"department\": \"dermatology\",\n  \"date\": \"2026-03-18\",\n  \"part\": \"morning\",\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m08",
+      "category": "request",
+      "text": "I want to make an appointment with my GP",
+      "got": {
+        "intent": "book",
+        "department": "primary care",
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": \"book\",\n  \"department\": \"primary care\",\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m09",
+      "category": "request",
+      "text": "Need a physio session after lunch on Friday",
+      "got": {
+        "intent": "book",
+        "department": "physical therapy",
+        "date": "2026-03-20",
+        "part": "afternoon",
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": \"book\",\n  \"department\": \"physical therapy\",\n  \"date\": \"2026-03-17\",\n  \"part\": \"afternoon\"\n}"
+    },
+    {
+      "id": "m10",
+      "category": "request",
+      "text": "Hello, this is [NAME_1], DOB [DOB_1]. Looking for a cardiology slot",
+      "got": {
+        "intent": "book",
+        "department": "cardiology",
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": \"book\",\n  \"department\": \"cardiology\",\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m11",
+      "category": "request",
+      "text": "Do you have anything for a kids doctor visit on March 19 in the morning?",
+      "got": {
+        "intent": "book",
+        "department": "pediatrics",
+        "date": "2026-03-19",
+        "part": "morning",
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": \"book\",\n  \"department\": \"pediatrics\",\n  \"date\": \"2026-03-19\",\n  \"part\": \"morning\",\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m12",
+      "category": "request",
+      "text": "I'd like a physical",
+      "got": {
+        "intent": "book",
+        "department": "physical therapy",
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [
+        "department"
+      ],
+      "raw_output": "{\n  \"intent\": \"book\",\n  \"department\": \"physical therapy\",\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m13",
+      "category": "request",
+      "text": "I want to cancel my appointment",
+      "got": {
+        "intent": "cancel",
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": \"cancel\",\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m14",
+      "category": "request",
+      "text": "Please cancel my dermatology visit",
+      "got": {
+        "intent": "cancel",
+        "department": "dermatology",
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": \"cancel\",\n  \"department\": \"dermatology\",\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m15",
+      "category": "request",
+      "text": "[NAME_1] here, I need to call off my appointment on Thursday",
+      "got": {
+        "intent": "cancel",
+        "department": null,
+        "date": "2026-03-19",
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": \"cancel\",\n  \"date\": \"2026-03-16\",\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m16",
+      "category": "pick",
+      "text": "the first one",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": 1,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m17",
+      "category": "pick",
+      "text": "I'll take the second option",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": 2,
+        "yes": true,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [
+        "yes"
+      ],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": 2,\n  \"yes\": true,\n  \"no\": false,\n  \"human\": false\n}"
+    },
+    {
+      "id": "m18",
+      "category": "pick",
+      "text": "number 3 please",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": 3,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"choice\": 3\n}"
+    },
+    {
+      "id": "m19",
+      "category": "pick",
+      "text": "2",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": 2,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": 2,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m20",
+      "category": "pick",
+      "text": "the third works for me",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": 3,
+        "yes": true,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [
+        "yes"
+      ],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": 3,\n  \"yes\": true,\n  \"no\": false,\n  \"human\": false\n}"
+    },
+    {
+      "id": "m21",
+      "category": "confirm",
+      "text": "yes, book it",
+      "got": {
+        "intent": "book",
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": true,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": \"book\",\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": true,\n  \"no\": false,\n  \"human\": false\n}"
+    },
+    {
+      "id": "m22",
+      "category": "confirm",
+      "text": "Yes please",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": true,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": true,\n  \"no\": false,\n  \"human\": false\n}"
+    },
+    {
+      "id": "m23",
+      "category": "confirm",
+      "text": "that works",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": true,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": true,\n  \"no\": false,\n  \"human\": false\n}"
+    },
+    {
+      "id": "m24",
+      "category": "confirm",
+      "text": "Sounds good, go ahead",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": true,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": true,\n  \"no\": false,\n  \"human\": false\n}"
+    },
+    {
+      "id": "m25",
+      "category": "confirm",
+      "text": "correct",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": true,
+        "human": false
+      },
+      "wrong_fields": [
+        "yes",
+        "no"
+      ],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": true,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m26",
+      "category": "confirm",
+      "text": "yep",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": true,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": true,\n  \"no\": false,\n  \"human\": false\n}"
+    },
+    {
+      "id": "m27",
+      "category": "confirm",
+      "text": "no",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": true,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": false,\n  \"no\": true,\n  \"human\": false\n}"
+    },
+    {
+      "id": "m28",
+      "category": "confirm",
+      "text": "don't book it",
+      "got": {
+        "intent": "cancel",
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": true,
+        "human": false
+      },
+      "wrong_fields": [
+        "intent"
+      ],
+      "raw_output": "{\n  \"intent\": \"cancel\",\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": false,\n  \"no\": true,\n  \"human\": false\n}"
+    },
+    {
+      "id": "m29",
+      "category": "confirm",
+      "text": "no, a different time",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": true,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": false,\n  \"no\": true,\n  \"human\": false\n}"
+    },
+    {
+      "id": "m30",
+      "category": "confirm",
+      "text": "that's not correct",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": true,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": false,\n  \"no\": true,\n  \"human\": false\n}"
+    },
+    {
+      "id": "m31",
+      "category": "confirm",
+      "text": "wait, not that one",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": true,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": true,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m32",
+      "category": "confirm",
+      "text": "yes... actually no, the other one",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": true,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": false,\n  \"no\": true,\n  \"human\": false\n}"
+    },
+    {
+      "id": "m33",
+      "category": "confirm",
+      "text": "hmm, I'm not sure",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m34",
+      "category": "confirm",
+      "text": "can you tell me the address first?",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": 1,
+        "yes": false,
+        "no": false,
+        "human": true
+      },
+      "wrong_fields": [
+        "choice",
+        "human"
+      ],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": true\n}"
+    },
+    {
+      "id": "m35",
+      "category": "human",
+      "text": "I want to speak to a real person",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": true
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": true\n}"
+    },
+    {
+      "id": "m36",
+      "category": "human",
+      "text": "Can I talk to someone at the front desk?",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": true
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": true\n}"
+    },
+    {
+      "id": "m37",
+      "category": "human",
+      "text": "Get me a human being please",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": true
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": true\n}"
+    },
+    {
+      "id": "m38",
+      "category": "human",
+      "text": "operator",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": true
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": true\n}"
+    },
+    {
+      "id": "m39",
+      "category": "other",
+      "text": "Hello",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    },
+    {
+      "id": "m40",
+      "category": "other",
+      "text": "My phone number is [PHONE_1]",
+      "got": {
+        "intent": null,
+        "department": null,
+        "date": null,
+        "part": null,
+        "choice": null,
+        "yes": false,
+        "no": false,
+        "human": false
+      },
+      "wrong_fields": [],
+      "raw_output": "{\n  \"intent\": null,\n  \"department\": null,\n  \"date\": null,\n  \"part\": null,\n  \"choice\": null,\n  \"yes\": null,\n  \"no\": null,\n  \"human\": null\n}"
+    }
+  ],
+  "demo_conversations": {
+    "book": "done",
+    "cancel": "done",
+    "verification fails": "handoff (verification failed 3 times)",
+    "urgent": "handoff (urgent symptoms)"
+  },
+  "rule_based_demo_conversations": {
+    "book": "done",
+    "cancel": "done",
+    "verification fails": "handoff (verification failed 3 times)",
+    "urgent": "handoff (urgent symptoms)"
+  },
+  "wall_clock_s": 1180
+}

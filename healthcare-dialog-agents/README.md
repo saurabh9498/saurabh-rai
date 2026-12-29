@@ -11,9 +11,9 @@
 > system. It rebuilds the design as runnable, tested code. Every claim is labelled:
 > **Tested** (behaviour verified by the test suite), **Demonstrated** (scripted runs
 > whose output is committed), **Measured (simulation)** (produced by a simulation with
-> stated assumptions), or **Designed** (configuration for infrastructure that is not run
-> here). No model or GPU is run, and no accuracy or latency numbers from
-> real hardware are reported.
+> stated assumptions), **Measured** (produced by code here on a real open model, CPU),
+> or **Designed** (configuration for infrastructure that is not run here). No GPU is
+> run, and no latency numbers from real hardware are reported.
 
 ## The problem
 
@@ -87,7 +87,10 @@ received or the log stored.
 The understanding layer, whether rules or an LLM, only fills a small structured frame:
 intent, department, day, part of day, which option, yes or no. The dialog manager decides
 what happens. With an LLM, its JSON is checked against fixed allowed values; a department
-the clinic doesn't offer, a malformed date or extra keys are dropped, not acted on.
+the clinic doesn't offer, a malformed date or extra keys are dropped, not acted on. On a
+real model, dates and option numbers come from the deterministic parser when it finds
+them, and a model's "yes" counts only if the parser finds no "no" or negation in the
+message (section 6 shows why).
 
 Guardrails, each covered by a test:
 - **Urgent symptoms end the automated flow on any turn.** That includes mid-booking and
@@ -184,20 +187,71 @@ Real numbers depend on the model, GPU and traffic; the simulation shows the shap
 - **Not included:** the Service and the KV-aware router in front of the LLM replicas.
   Decision 4 models that choice.
 
+### 6. The language layer on real models — *Measured* (CPU), [`eval/run_nlu_eval.py`](eval/run_nlu_eval.py)
+
+[`eval/nlu_cases.json`](eval/nlu_cases.json) holds 40 hand-labelled patient messages, as
+the model sees them (identifiers already replaced): booking and cancelling requests,
+picking an option, confirmations, declines and negated yeses ("don't book it", "yes...
+actually no"), and requests for a person. Each message is scored on all eight fields,
+and the four demo conversations are replayed with the model in place of the rules.
+
+Qwen2.5-Coder-Instruct at 1.5B and 7B (Q4_K_M), on llama.cpp with 2 CPU cores,
+temperature 0, in two decoding modes: **plain** (the prompt asks for JSON) and **json**
+(decoding is constrained to valid JSON, as NIM's guided JSON or vLLM's structured outputs
+do on a GPU server).
+
+| Reader | All 8 fields right | Output dropped | False "yes" on a confirmation | Demo conversations end as designed |
+|---|---|---|---|---|
+| Rule-based ([`agent/nlu.py`](agent/nlu.py)) | 33 / 40 | — | 0 | 4 / 4 |
+| 7B, json | 34 / 40 | 0 | 0 | 4 / 4 |
+| 1.5B, json | 7 / 40 | 0 | 0 | 1 / 4 |
+| 7B or 1.5B, plain | 4 / 40 | 40 / 40 | 0 | 2 / 4 |
+
+*Measured, 40 messages* ([`results/`](results), every raw model output included). What it
+shows:
+- **Constrained decoding is required, not optional.** In plain mode both models wrapped
+  their JSON in markdown fences, so every output failed validation and was dropped. The
+  agent stayed safe (it asked again, then handed off), but it was useless, and all four
+  requests for a person went unread.
+- **Valid JSON is not a correct answer.** With constrained decoding the 1.5B model's
+  output always parsed, but it filled in keys the message never mentioned, including
+  requests for a person, so most conversations were handed off. Size matters here: the 7B
+  model did as well as the hand-written rules overall: it read requests they miss ("need a
+  physio session", "looking for a cardiology slot") and missed things they catch (it read
+  "correct" as a no, which makes the agent ask again rather than book).
+- **The first prompt was the biggest problem, and the evaluation found it.** It listed the
+  keys without saying what they meant, and gave the date without the weekday. Both models
+  set `"human": true` on almost every message (a model can reasonably read it as "a human
+  wrote this"), so every conversation was handed off, and the 7B model got weekdays
+  wrong. Those runs are kept in [`results/nlu_first_prompt/`](results/nlu_first_prompt).
+- **What the model does and what code does.** Even with a clear prompt, the 7B model
+  misread "the first one" and did weekday arithmetic wrong. So dates and option numbers
+  come from the deterministic parser when it finds them, and the model fills in only
+  what the parser cannot read ("the 24th"). The model handles what needs language:
+  intent, department, paraphrased yes and no, asking for a person.
+- **The model cannot authorise a booking alone.** With the first prompt, the 1.5B model
+  read "yes... actually no, the other one" as yes. A model's yes now counts only if it
+  did not also say no and the rule-based reader finds no "no" or negation in the
+  message. With this in place, no run produced a false yes on a confirmation message. (A few option picks,
+  like "the third works for me", came back with yes; the agent still asks for
+  confirmation after a pick, so they book nothing.)
+
+Reproduce with any GGUF model: `python eval/run_nlu_eval.py --gguf <model.gguf> --mode json`.
+
 ## What runs here
 
 | Component | Status | Where |
 |---|---|---|
 | PHI redaction, vault, two redaction levels | **Tested** | [`phi/`](phi) |
 | Scheduling agent: verify, collect, offer, confirm, book/cancel, handoffs | **Tested** | [`agent/`](agent) |
-| Model-based understanding with validated JSON output | **Tested** (with a stand-in model) | [`agent/model_nlu.py`](agent/model_nlu.py) |
+| Model-based understanding with validated JSON output | **Tested**, and **Measured** on 1.5B and 7B open models (CPU, 40 messages) | [`agent/model_nlu.py`](agent/model_nlu.py), [`eval/`](eval) |
 | Hash-chained audit log with pseudonymous IDs | **Tested** | [`agent/audit.py`](agent/audit.py) |
 | Four demo conversations (book, cancel, failed verification, urgent) | **Demonstrated** | [`demo.py`](demo.py), [`results/conversations.txt`](results/conversations.txt) |
 | KV-cache-aware routing comparison | **Measured (simulation)** | [`routing/`](routing), [`results/routing.json`](results/routing.json) |
 | NIM deployment and network policies | **Designed** (YAML and key fields checked by tests) | [`serving/k8s/`](serving/k8s) |
-| Against a real model, EHR or GPU | **Not covered** | — |
+| Against an EHR or a GPU | **Not covered** | — |
 
-74 tests in total, including a regression test for every case an independent review used to
+77 tests in total, including a regression test for every case an independent review used to
 break an earlier version.
 
 ## Run it
@@ -215,7 +269,10 @@ pip install -r requirements.txt
   Carlos also needs one") is not redacted; only the patient's own, verified name is removed
   everywhere.
 - **The rule-based reader handles a narrow phrasing range.** A real deployment uses the
-  model path, with the same validation.
+  model path, with the same validation and the parser for dates and option numbers.
+- **The model evaluation is 40 single messages on CPU with small open models.** It shows
+  how the layer behaves with a real model, not production accuracy; conversations longer
+  than the four demos are not scored.
 - **Urgent-symptom detection is a keyword list.** It errs towards handing off, and it must
   be reviewed with clinicians.
 - **The routing model counts prefill only and assumes a fixed prefill rate.** Decode

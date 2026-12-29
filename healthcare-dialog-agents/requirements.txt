@@ -1,5 +1,6 @@
 pyyaml>=6.0
 pytest>=8.0
-# Pure Python otherwise: no model or GPU is needed to run anything here. The production
+# Pure Python otherwise: no model or GPU is needed for the agent, demo or tests. The production
 # language layer is an OpenAI-compatible on-prem endpoint (see serving/), wired in through
-# agent/model_nlu.py.
+# agent/model_nlu.py. The real-model evaluation (eval/run_nlu_eval.py) also needs
+# llama-cpp-python and a GGUF model file.

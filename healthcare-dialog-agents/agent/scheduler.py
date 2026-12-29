@@ -73,7 +73,7 @@ class SchedulingAgent:
             self.audit.append(conv.conv_id, "agent", conv.stage, reply, conv.turn)
             return reply
         self.model_inputs.append(prompt_text)
-        f = self.nlu(prompt_text, self.clinic.today)
+        f = self.nlu(prompt_text, self.clinic.today, conv.stage)
 
         if conv.stage in ("done", "handoff"):
             reply = "This conversation has ended. Please start a new one if you need anything else."
