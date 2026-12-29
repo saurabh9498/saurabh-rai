@@ -32,7 +32,7 @@ This repo holds my open-source work, a published study, a field guide to the AI 
 
 ## Architecture reconstructions
 
-Production architectures rebuilt as runnable code, simulations, configuration and sizing math. Not client code; every number is labelled as measured, derived or designed. The parts that need a GPU (vLLM and TensorRT-LLM serving, TensorRT engines behind Triton, a custom Triton-language kernel, a KV-cache check) are scripted in [`gpu_session.sh`](./gpu_session.sh) and stay labelled designed until it runs.
+Production architectures rebuilt as runnable code, simulations, configuration and sizing math. Not client code; every number is labelled as measured, derived or designed. The parts that need a GPU (vLLM and TensorRT-LLM serving, TensorRT engines behind Triton, custom Triton-language and CUDA C++ kernels, a KV-cache check) are scripted in [`gpu_session.sh`](./gpu_session.sh) and stay labelled designed until it runs.
 
 | Folder | What it is | Stack |
 |---|---|---|

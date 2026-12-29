@@ -7,6 +7,7 @@ Compared, at serving batch (128) and a large batch (4,096), 26 features, 128-dim
   torch_int8          gather_dequant_reference in eager PyTorch (several kernels)
   torch_compile_int8  the same function through torch.compile, which can fuse it too
   triton_fused_int8   kernels/embedding_gather.py, one launch
+  cuda_cpp_fused_int8 kernels/csrc/gather_dequant_cuda.cu (CUDA C++, 4-byte loads, 16-byte stores)
 
 Reported: median time (triton.testing.do_bench), and effective bandwidth = bytes the
 lookup must move (INT8 rows + scales + IDs read, FP32 rows written) / time, against the
@@ -25,6 +26,7 @@ import torch
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from kernels.cuda_ext import load_extension  # noqa: E402
 from kernels.embedding_gather import gather_dequant, gather_dequant_reference, quantize_rows, table_offsets  # noqa: E402
 
 PEAK_GBPS = {"L40S": 864, "L4": 300, "A10G": 600, "A100": 2039, "H100": 3350}   # vendor figures; L40S before L4
@@ -49,14 +51,22 @@ def main() -> None:
     off = table_offsets([R] * F, device=dev)
     fp32_tables = [torch.nn.Embedding(R, D).to(dev) for _ in range(F)]
     compiled = torch.compile(gather_dequant_reference, dynamic=False)   # one static kernel per batch size
+    try:
+        ext = load_extension()
+        ext = ext if ext.with_cuda else None
+    except Exception as e:                                               # noqa: BLE001 - reported
+        print(f"CUDA C++ extension not built: {e!r}"[:300], flush=True)
+        ext = None
     name = torch.cuda.get_device_name()
     peak = next((v for k, v in PEAK_GBPS.items() if k in name), None)
 
     rows = []
     for batch in (128, 4096):
         ids = torch.randint(0, R, (batch, F), device=dev)
-        torch.testing.assert_close(gather_dequant(q, scale, off, ids, check_bounds=False),
-                                   gather_dequant_reference(q, scale, off, ids))
+        ref = gather_dequant_reference(q, scale, off, ids)
+        torch.testing.assert_close(gather_dequant(q, scale, off, ids, check_bounds=False), ref, rtol=0, atol=0)
+        if ext is not None:
+            torch.testing.assert_close(ext.gather_dequant(q, scale, off, ids), ref, rtol=0, atol=0)
         moved = batch * F * (D * 1 + 4 + 8 + D * 4)           # int8 row, scale, id, fp32 out
         cases = {
             "model_fp32_tables": lambda: torch.stack([t(ids[:, i]) for i, t in enumerate(fp32_tables)], 1),
@@ -64,6 +74,8 @@ def main() -> None:
             "torch_compile_int8": lambda: compiled(q, scale, off, ids),
             "triton_fused_int8": lambda: gather_dequant(q, scale, off, ids, check_bounds=False),
         }
+        if ext is not None:
+            cases["cuda_cpp_fused_int8"] = lambda: ext.gather_dequant(q, scale, off, ids)
         with torch.no_grad():
             for label, fn in cases.items():
                 ms = triton.testing.do_bench(fn, warmup=50, rep=300, return_mode="median")
@@ -72,7 +84,7 @@ def main() -> None:
                              "effective_GBps": round(gbps, 1),
                              "fraction_of_peak": round(gbps / peak, 3) if peak else None})
                 print(json.dumps(rows[-1]), flush=True)
-    out = {"gpu": name, "peak_GBps": peak, "torch": torch.__version__, "triton": triton.__version__,
+    out = {"gpu": name, "peak_GBps": peak, "cuda_cpp_built": ext is not None, "torch": torch.__version__, "triton": triton.__version__,
            "features": F, "dim": D, "rows_per_table": R, "results": rows,
            "note": "model_fp32_tables reads FP32 rows (4x the bytes); its bandwidth uses the INT8 byte count "
                    "for comparability, so its fraction_of_peak is understated."}

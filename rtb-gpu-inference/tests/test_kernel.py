@@ -9,7 +9,6 @@ import sys
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-pytest.importorskip("triton")
 
 CHECK = r"""
 import sys, torch
@@ -37,6 +36,29 @@ print("ok")
 
 
 def test_fused_kernel_matches_pytorch_bit_for_bit():
+    pytest.importorskip("triton")
     env = {**os.environ, "TRITON_INTERPRET": "1"}
     r = subprocess.run([sys.executable, "-c", CHECK % str(ROOT)], env=env, capture_output=True, text=True, timeout=600)
     assert r.returncode == 0 and r.stdout.strip().endswith("ok"), r.stderr[-2000:]
+
+
+def test_cpp_extension_cpu_build_matches_pytorch_bit_for_bit():
+    """kernels/csrc/: the C++ version compiled here (CPU); the CUDA kernel needs nvcc and a GPU."""
+    import shutil
+    if not (shutil.which("c++") and shutil.which("ninja")):
+        pytest.skip("needs a C++ compiler and ninja")
+    import torch
+    sys.path.insert(0, str(ROOT))
+    from kernels.cuda_ext import load_extension
+    from kernels.embedding_gather import gather_dequant_reference, quantize_rows, table_offsets
+    ext = load_extension()
+    torch.manual_seed(0)
+    for rows, dim, batch in (([50, 7, 300], 64, 5), ([10] * 26, 100, 3), ([5], 1, 2)):
+        q, scale = quantize_rows(torch.randn(sum(rows), dim))
+        off = table_offsets(rows)
+        ids = torch.stack([torch.randint(0, n, (batch,)) for n in rows], dim=1)
+        ids[0] = torch.tensor([n - 1 for n in rows])
+        torch.testing.assert_close(ext.gather_dequant(q, scale, off, ids),
+                                   gather_dequant_reference(q, scale, off, ids), rtol=0, atol=0)
+    with pytest.raises(RuntimeError):
+        ext.gather_dequant(q, scale, off, torch.tensor([[99]]))

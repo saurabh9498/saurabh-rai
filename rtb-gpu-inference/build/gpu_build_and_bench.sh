@@ -14,13 +14,17 @@ REL=24.08                                    # one NGC release for TensorRT and 
 TRT_IMAGE=nvcr.io/nvidia/tensorrt:$REL-py3   # the engine is built by the same TensorRT that
 TRITON_IMAGE=nvcr.io/nvidia/tritonserver:$REL-py3            # serves it (TensorRT 10.3)
 SDK_IMAGE=nvcr.io/nvidia/tritonserver:$REL-py3-sdk
+PYTORCH_IMAGE=nvcr.io/nvidia/pytorch:$REL-py3         # has nvcc, ninja and Triton
 OUT=results/gpu
-mkdir -p "$OUT" serving/model_repository/dlrm_dense/1
+mkdir -p "$OUT" serving/model_repository/dlrm_dense/1 .home
 
 pip install -q -r requirements.txt "nvidia-modelopt[onnx]"       # brings onnxruntime
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader > "$OUT/gpu.txt"
-# The fused INT8 gather + dequantize kernel against PyTorch (kernels/).
-python kernels/bench_gather.py --out "$OUT/kernel_bench.json" > "$OUT/kernel_bench.log" 2>&1 \
+# The fused INT8 gather + dequantize kernels (Triton language and CUDA C++) against PyTorch.
+# Run in NVIDIA's PyTorch container, which has the CUDA compiler the C++ extension needs.
+docker run --rm --gpus all --ipc host --user "$(id -u):$(id -g)" -v "$PWD":/w -w /w \
+    -e HOME=/w/.home -e TORCH_EXTENSIONS_DIR=/w/.torch_ext -e TRITON_CACHE_DIR=/w/.triton \
+    "$PYTORCH_IMAGE" python kernels/bench_gather.py --out "$OUT/kernel_bench.json" > "$OUT/kernel_bench.log" 2>&1 \
     || echo "kernel benchmark failed (see $OUT/kernel_bench.log)"
 
 python model/export_onnx.py
