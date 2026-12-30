@@ -22,8 +22,11 @@ pip install -q -r requirements.txt "nvidia-modelopt[onnx]"       # brings onnxru
 nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader > "$OUT/gpu.txt"
 # The fused INT8 gather + dequantize kernels (Triton language and CUDA C++) against PyTorch.
 # Run in NVIDIA's PyTorch container, which has the CUDA compiler the C++ extension needs.
+# The container runs as your user ID, which it has no name for; torch.compile asks for a user
+# name to place its cache, so give it one (USER) and a cache folder it can write to.
 docker run --rm --gpus all --ipc host --user "$(id -u):$(id -g)" -v "$PWD":/w -w /w \
     -e HOME=/w/.home -e TORCH_EXTENSIONS_DIR=/w/.torch_ext -e TRITON_CACHE_DIR=/w/.triton \
+    -e TORCHINDUCTOR_CACHE_DIR=/w/.triton/inductor -e USER="$(id -un)" \
     "$PYTORCH_IMAGE" python kernels/bench_gather.py --out "$OUT/kernel_bench.json" > "$OUT/kernel_bench.log" 2>&1 \
     || echo "kernel benchmark failed (see $OUT/kernel_bench.log)"
 
