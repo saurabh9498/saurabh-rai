@@ -1,0 +1,158 @@
+{
+  "server": "trtllm",
+  "model": "model",
+  "prefix_caching": "enabled (kv_cache_config.enable_block_reuse: true)",
+  "prompt_words": 380,
+  "prompt_seed": 1234,
+  "max_tokens": 128,
+  "runs": {
+    "unique_prompts": {
+      "shared_opening_words": 0,
+      "levels": [
+        {
+          "concurrency": 1,
+          "requests": 64,
+          "errors": 0,
+          "ttft_p50": {
+            "value_s": 0.0346,
+            "n": 64
+          },
+          "itl_p50": {
+            "value_s": 0.0034,
+            "n": 64
+          },
+          "output_tokens_per_s": 265.9,
+          "mean_output_tokens": 128,
+          "replies_at_max_tokens": 64,
+          "usage_reported": true
+        },
+        {
+          "concurrency": 8,
+          "requests": 500,
+          "errors": 0,
+          "ttft_p50": {
+            "value_s": 0.0908,
+            "n": 500
+          },
+          "ttft_p99": {
+            "value_s": 0.2051,
+            "n": 500
+          },
+          "itl_p50": {
+            "value_s": 0.0042,
+            "n": 500
+          },
+          "itl_p99": {
+            "value_s": 0.0056,
+            "n": 500
+          },
+          "output_tokens_per_s": 1549.4,
+          "mean_output_tokens": 128,
+          "replies_at_max_tokens": 500,
+          "usage_reported": true
+        },
+        {
+          "concurrency": 32,
+          "requests": 500,
+          "errors": 0,
+          "ttft_p50": {
+            "value_s": 0.1816,
+            "n": 500
+          },
+          "ttft_p99": {
+            "value_s": 0.3302,
+            "n": 500
+          },
+          "itl_p50": {
+            "value_s": 0.0062,
+            "n": 500
+          },
+          "itl_p99": {
+            "value_s": 0.0107,
+            "n": 500
+          },
+          "output_tokens_per_s": 3984.6,
+          "mean_output_tokens": 128,
+          "replies_at_max_tokens": 500,
+          "usage_reported": true
+        }
+      ]
+    },
+    "shared_prefix": {
+      "shared_opening_words": 300,
+      "levels": [
+        {
+          "concurrency": 1,
+          "requests": 64,
+          "errors": 0,
+          "ttft_p50": {
+            "value_s": 0.0348,
+            "n": 64
+          },
+          "itl_p50": {
+            "value_s": 0.0035,
+            "n": 64
+          },
+          "output_tokens_per_s": 260.9,
+          "mean_output_tokens": 128,
+          "replies_at_max_tokens": 64,
+          "usage_reported": true
+        },
+        {
+          "concurrency": 8,
+          "requests": 500,
+          "errors": 0,
+          "ttft_p50": {
+            "value_s": 0.0894,
+            "n": 500
+          },
+          "ttft_p99": {
+            "value_s": 0.1298,
+            "n": 500
+          },
+          "itl_p50": {
+            "value_s": 0.0042,
+            "n": 500
+          },
+          "itl_p99": {
+            "value_s": 0.0053,
+            "n": 500
+          },
+          "output_tokens_per_s": 1579.9,
+          "mean_output_tokens": 128,
+          "replies_at_max_tokens": 500,
+          "usage_reported": true
+        },
+        {
+          "concurrency": 32,
+          "requests": 500,
+          "errors": 0,
+          "ttft_p50": {
+            "value_s": 0.1552,
+            "n": 500
+          },
+          "ttft_p99": {
+            "value_s": 0.215,
+            "n": 500
+          },
+          "itl_p50": {
+            "value_s": 0.0067,
+            "n": 500
+          },
+          "itl_p99": {
+            "value_s": 0.0074,
+            "n": 500
+          },
+          "output_tokens_per_s": 3989.6,
+          "mean_output_tokens": 128,
+          "replies_at_max_tokens": 500,
+          "usage_reported": true
+        }
+      ]
+    }
+  },
+  "request_options_accepted": {
+    "stream_options": true,
+    "ignore_eos": true
+  }
+}

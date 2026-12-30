@@ -1,5 +1,5 @@
 # Triton model configuration for the INT8 TensorRT dense scorer.
-# Designed for an A10G (24 GB); NOT run in this repo's CPU checks.
+# Designed for an A10G (24 GB); served on an H100 PCIe in the GPU run (results/gpu/).
 
 name: "dlrm_dense"
 platform: "tensorrt_plan"

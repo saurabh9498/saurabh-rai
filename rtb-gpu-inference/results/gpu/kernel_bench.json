@@ -1,0 +1,84 @@
+{
+  "gpu": "NVIDIA H100 PCIe",
+  "peak_GBps": 2000,
+  "cuda_cpp_built": true,
+  "cuda_bounds_check": "ok: out-of-table ID refused on the GPU path",
+  "torch": "2.5.0a0+872d972e41.nv24.08",
+  "triton": "3.0.0",
+  "features": 26,
+  "dim": 128,
+  "rows_per_table": 500000,
+  "results": [
+    {
+      "batch": 128,
+      "method": "model_fp32_tables",
+      "median_us": 291.04,
+      "effective_GBps": 7.5,
+      "fraction_of_peak": 0.004
+    },
+    {
+      "batch": 128,
+      "method": "torch_int8",
+      "median_us": 29.15,
+      "effective_GBps": 74.4,
+      "fraction_of_peak": 0.037
+    },
+    {
+      "batch": 128,
+      "method": "torch_compile_int8",
+      "median_us": 7.65,
+      "effective_GBps": 283.7,
+      "fraction_of_peak": 0.142
+    },
+    {
+      "batch": 128,
+      "method": "triton_fused_int8",
+      "median_us": 7.74,
+      "effective_GBps": 280.2,
+      "fraction_of_peak": 0.14
+    },
+    {
+      "batch": 128,
+      "method": "cuda_cpp_fused_int8",
+      "median_us": 7.74,
+      "effective_GBps": 280.2,
+      "fraction_of_peak": 0.14
+    },
+    {
+      "batch": 4096,
+      "method": "model_fp32_tables",
+      "median_us": 322.75,
+      "effective_GBps": 215.1,
+      "fraction_of_peak": 0.108
+    },
+    {
+      "batch": 4096,
+      "method": "torch_int8",
+      "median_us": 223.1,
+      "effective_GBps": 311.2,
+      "fraction_of_peak": 0.156
+    },
+    {
+      "batch": 4096,
+      "method": "torch_compile_int8",
+      "median_us": 51.36,
+      "effective_GBps": 1351.9,
+      "fraction_of_peak": 0.676
+    },
+    {
+      "batch": 4096,
+      "method": "triton_fused_int8",
+      "median_us": 92.9,
+      "effective_GBps": 747.5,
+      "fraction_of_peak": 0.374
+    },
+    {
+      "batch": 4096,
+      "method": "cuda_cpp_fused_int8",
+      "median_us": 75.07,
+      "effective_GBps": 924.9,
+      "fraction_of_peak": 0.462
+    }
+  ],
+  "note": "model_fp32_tables reads FP32 rows (4x the bytes); its bandwidth uses the INT8 byte count for comparability, so its fraction_of_peak is understated."
+}

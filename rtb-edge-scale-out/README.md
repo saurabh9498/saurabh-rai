@@ -10,7 +10,8 @@ at the core.**
 > system. It rebuilds the design as runnable control logic, simulations, configuration and
 > sizing math. Every number is labelled: **Measured** (produced by code here),
 > **Derived** (arithmetic reproduced by a script here), or **Designed** (configuration for
-> hardware that is not run here). Phase 1, the cloud A10G fleet, is in
+> hardware that is not run here). Two checks ran once on a rented NVIDIA H100 PCIe and are
+> labelled with it. Phase 1, the cloud A10G fleet, is in
 > [`rtb-gpu-inference`](../rtb-gpu-inference).
 
 ## The two problems
@@ -101,16 +102,27 @@ TP must divide the 8 KV heads, so 3 is not an option. These cards have no NVLink
 TP=4 group communicates over PCIe Gen5. That is fine for throughput, but it makes the
 group as fast as its slowest card — which drives the thermal rule in decision 5.
 
-**Checking the formula on a real GPU — *Designed*, not run here.** A 70B model on four
-96 GB cards cannot be rented by the hour, but the formula is the same for any model.
-[`sizing/measure_kv_vllm.sh`](sizing/measure_kv_vllm.sh) starts vLLM with
+**Checking the formula on a real GPU — *Measured*, one NVIDIA H100 PCIe.** A 70B model on
+four 96 GB cards cannot be rented by the hour, but the formula is the same for any model.
+[`sizing/measure_kv_vllm.sh`](sizing/measure_kv_vllm.sh) starts vLLM 0.33.0 with
 Qwen2.5-1.5B-Instruct (28 layers, 2 KV heads, head dim 128) with a 16-bit and then an FP8
 KV cache, reads from vLLM's log how much memory the KV cache got and how many tokens fit,
-and compares bytes per token with the formula (28,672 bytes at 16 bits, 14,336 at FP8)
-([`sizing/parse_kv_logs.py`](sizing/parse_kv_logs.py)). It runs as part of the repo-wide
-[`gpu_session.sh`](../gpu_session.sh).
+and compares bytes per token with the formula
+([`sizing/parse_kv_logs.py`](sizing/parse_kv_logs.py), [`results/gpu/kv_measured.json`](results/gpu/kv_measured.json)).
 
-**TensorRT-LLM against vLLM — *Designed*, not run here.** The design serves the LLM with
+| KV cache | Formula, bytes per token | vLLM, bytes per token | Tokens in 60.98 GiB | 4,096-token requests at once |
+|---|---|---|---|---|
+| bf16 | 28,672 | 28,673 | 2,283,568 | 557 |
+| FP8 | 14,336 | 14,336 | 4,567,296 | 1,115 |
+
+- **The formula matches what vLLM allocates.** The one-byte gap at bf16 comes from vLLM
+  reporting memory rounded to two decimals of a GiB.
+- **FP8 doubles what the same memory holds.** That is why the 70B sizing above stores its KV
+  cache in FP8. What FP8 costs in output quality is not measured here.
+- This confirms the formula on a small model. The 70B TP=4 layout still rests on the same
+  arithmetic, not on a run of that model.
+
+**TensorRT-LLM against vLLM — *Measured*, one NVIDIA H100 PCIe.** The design serves the LLM with
 TensorRT-LLM. [`serving/compare_trtllm_vllm.sh`](serving/compare_trtllm_vllm.sh) serves the
 same pinned Qwen2.5-1.5B-Instruct weights with TensorRT-LLM 1.2.1 (`trtllm-serve`, NVIDIA's
 container) and then with vLLM, and drives both with one streaming client
@@ -127,8 +139,35 @@ How it keeps the comparison fair:
 - **Same output length:** every reply is forced to 128 tokens (`ignore_eos`); if a server
   refuses that, the results say so and give the mean output length next to throughput.
 - **Same limits:** 4,096-token sequences, 85% of free GPU memory for the KV cache; otherwise
-  untuned. Tuning either server would change the result, which the README will say next to
-  the numbers.
+  untuned. Tuning either server would change the result.
+
+Both servers accepted every setting (no fallback), and every reply was exactly 128 tokens
+([`results/gpu/serving_trtllm.json`](results/gpu/serving_trtllm.json),
+[`results/gpu/serving_vllm.json`](results/gpu/serving_vllm.json)). Unique prompts:
+
+| Clients | Server | Time to first token, p50 / p99 | Time between tokens, p50 / p99 | Output tokens/s |
+|---|---|---|---|---|
+| 1 | TensorRT-LLM | 34.6 ms / — | 3.4 ms / — | 266 |
+| 1 | vLLM | 28.6 ms / — | 3.0 ms / — | 309 |
+| 8 | TensorRT-LLM | 90.8 / 205 ms | 4.2 / 5.6 ms | 1,549 |
+| 8 | vLLM | 87.4 / 118 ms | 3.2 / 3.5 ms | 2,023 |
+| 32 | TensorRT-LLM | 182 / 330 ms | 6.2 / 10.7 ms | 3,985 |
+| 32 | vLLM | 154 / 299 ms | 4.3 / 5.0 ms | 5,704 |
+
+- **Untuned, vLLM was faster on every measure**, by 43% in throughput at 32 clients, with
+  steadier token timing.
+- **What was compared.** `trtllm-serve` in TensorRT-LLM 1.2.1 runs the model on its PyTorch
+  backend with TensorRT-LLM's attention kernels and CUDA graphs; it does not build a
+  TensorRT engine. Both servers ran their defaults beyond the shared limits.
+- **What this does not show.** A 1.5B model on an 80 GB GPU is small enough that scheduling
+  and per-step overhead dominate, and one run on one GPU is one sample. The design's case
+  for TensorRT-LLM is a 70B model in FP8 on TP=4; this run says nothing about that case,
+  only that the choice has to be measured rather than assumed.
+- **Prefix caching saved little here.** With a shared 300-word opening, time to first token
+  at 32 clients fell about 15% on both servers (TensorRT-LLM p99 from 330 to 215 ms) and
+  not at all with one client. These prompts are 380 words (roughly 500 tokens), which a 1.5B model reads
+  in a few milliseconds on this GPU, so there is little to save; long shared system prompts
+  are where caching pays.
 
 ### 3. Never wait for context in the bid path — *Measured (tests)*, [`context/context_fallback.py`](context/context_fallback.py)
 
@@ -220,8 +259,8 @@ pages a human ([`alertmanager.yaml`](alerting/alertmanager.yaml), checked with `
 | KV-cache, TP, fleet and recovery sizing | **Derived** (scripts + tests) | [`sizing/`](sizing), [`training/`](training) |
 | Prometheus rules, Alertmanager routing | **Designed** (validated with `promtool` and `amtool` in the tests) | [`alerting/`](alerting) |
 | Slurm retrain job | **Designed** | [`training/retrain.sbatch`](training/retrain.sbatch) |
-| KV-cache formula against vLLM's allocation on a real GPU | **Designed** (script ready, needs a GPU) | [`sizing/measure_kv_vllm.sh`](sizing/measure_kv_vllm.sh) |
-| TensorRT-LLM vs vLLM serving latency and throughput, same model and client | **Designed** (script ready, needs a GPU; client tested) | [`serving/`](serving) |
+| KV-cache formula against vLLM's allocation on a real GPU, bf16 and FP8 | **Measured** (one H100 PCIe, 1.5B model) | [`sizing/measure_kv_vllm.sh`](sizing/measure_kv_vllm.sh), [`results/gpu/`](results/gpu) |
+| TensorRT-LLM vs vLLM serving latency and throughput, same model and client | **Measured** (one H100 PCIe, 1.5B model, untuned; client tested) | [`serving/`](serving), [`results/gpu/`](results/gpu) |
 | Against a real switch, multi-GPU nodes or cluster | **Not covered** | — |
 
 ## Run it

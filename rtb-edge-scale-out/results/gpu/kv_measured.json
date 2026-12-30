@@ -1,0 +1,33 @@
+{
+  "model": "Qwen2.5-1.5B-Instruct",
+  "runs": [
+    {
+      "log": "results/gpu/vllm_kv_auto.log",
+      "matched_lines": [
+        "(EngineCore pid=17035) INFO 12-30 21:40:36 [gpu_worker.py:772] Available KV cache memory: 60.98 GiB",
+        "(EngineCore pid=17035) INFO 12-30 21:40:36 [kv_cache_utils.py:1147] GPU KV cache size: 2,283,568 tokens, Maximum concurrency for 4,096 tokens per request: 557.51x",
+        "(EngineCore pid=17035) INFO 12-30 21:40:44 [gpu_worker.py:1066] Free memory on device (78.56/79.18 GiB) on startup. Desired GPU memory utilization is (0.85, 67.3 GiB). Actual usage is 3.74 GiB for consumed memory (weights + non-torch), 2.59 GiB for peak activation, and 0.25 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=65049158554` (60.58 GiB) to fit into requested memory, or `--kv-cache-memory=77134055936` (71.84 GiB) to fully utilize gpu memory. Current kv cache memory in use is 60.98 GiB."
+      ],
+      "kv_memory_bytes": 65476776427.52,
+      "kv_tokens": 2283568,
+      "measured_bytes_per_token": 28673,
+      "kv_dtype": "bf16",
+      "formula_bytes_per_token": 28672,
+      "measured_over_formula": 1.0
+    },
+    {
+      "log": "results/gpu/vllm_kv_fp8.log",
+      "matched_lines": [
+        "(EngineCore pid=17723) INFO 12-30 21:41:54 [gpu_worker.py:772] Available KV cache memory: 60.98 GiB",
+        "(EngineCore pid=17723) INFO 12-30 21:41:54 [kv_cache_utils.py:1147] GPU KV cache size: 4,567,296 tokens, Maximum concurrency for 4,096 tokens per request: 1115.06x",
+        "(EngineCore pid=17723) INFO 12-30 21:42:02 [gpu_worker.py:1066] Free memory on device (78.56/79.18 GiB) on startup. Desired GPU memory utilization is (0.85, 67.3 GiB). Actual usage is 3.74 GiB for consumed memory (weights + non-torch), 2.58 GiB for peak activation, and 0.25 GiB for CUDAGraph memory. Replace gpu_memory_utilization config with `--kv-cache-memory=65053352858` (60.59 GiB) to fit into requested memory, or `--kv-cache-memory=77138250240` (71.84 GiB) to fully utilize gpu memory. Current kv cache memory in use is 60.98 GiB."
+      ],
+      "kv_memory_bytes": 65476776427.52,
+      "kv_tokens": 4567296,
+      "measured_bytes_per_token": 14336,
+      "kv_dtype": "fp8",
+      "formula_bytes_per_token": 14336,
+      "measured_over_formula": 1.0
+    }
+  ]
+}

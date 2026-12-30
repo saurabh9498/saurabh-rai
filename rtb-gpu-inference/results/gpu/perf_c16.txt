@@ -1,0 +1,44 @@
+
+=================================
+== Triton Inference Server SDK ==
+=================================
+
+NVIDIA Release 24.08 (build 107631423)
+
+Copyright (c) 2018-2024, NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+WARNING: The NVIDIA Driver was not detected.  GPU functionality will not be available.
+   Use the NVIDIA Container Toolkit to start this container with GPU support; see
+   https://docs.nvidia.com/datacenter/cloud-native/ .
+
+*** Measurement Settings ***
+  Batch size: 1
+  Service Kind: TRITON
+  Using "time_windows" mode for stabilization
+  Stabilizing using p99latency and throughput
+  Measurement window: 5000 msec
+  Using synchronous calls for inference
+
+Request concurrency: 16
+  Client: 
+    Request count: 46304
+    Throughput: 2542 infer/sec
+    p50 latency: 6246 usec
+    p90 latency: 6599 usec
+    p95 latency: 6713 usec
+    p99 latency: 6966 usec
+    Avg gRPC time: 6256 usec ((un)marshal request/response 5 usec + response wait 6251 usec)
+  Server: 
+    Inference count: 46307
+    Execution count: 2895
+    Successful request count: 46307
+    Avg request latency: 6054 usec (overhead 840 usec + queue 4706 usec + compute input 166 usec + compute infer 177 usec + compute output 165 usec)
+
+Inferences/Second vs. Client p99 Batch Latency
+Concurrency: 16, throughput: 2542 infer/sec, latency 6966 usec

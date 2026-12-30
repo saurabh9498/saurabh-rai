@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # TensorRT-LLM vs vLLM on one GPU: same model weights, same client, same prompts.
-# Designed - not run in this repo (no GPU here).
+# Run once on an NVIDIA H100 PCIe; results in results/gpu/.
 #
 # Needs: Linux, one NVIDIA GPU with 24 GB, NVIDIA driver 580+, Docker with the NVIDIA
 # Container Toolkit (TensorRT-LLM runs from NVIDIA's container), Python 3.11+.

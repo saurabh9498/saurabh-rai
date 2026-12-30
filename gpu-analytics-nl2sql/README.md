@@ -9,8 +9,9 @@ is safe, permitted and plausible — and asks a clarifying question when the mod
 > labelled: **Measured** (produced by code here), **Tested** (behaviour verified by tests
 > with a scripted model stand-in), or **Designed** (written to run against a real model or
 > GPU, not run here). The evaluation runs small open models (0.5B to 7B parameters) on
-> CPU, including one fine-tuned here with LoRA, so its numbers show how the pipeline
-> behaves with real models; they are not the accuracy of the production system.
+> CPU, including one fine-tuned here with LoRA, and the 0.5B pair again behind vLLM on one
+> rented GPU, so its numbers show how the pipeline behaves with real models; they are not
+> the accuracy of the production system.
 
 ## The problem
 
@@ -209,14 +210,34 @@ same pipeline was run with a small model before and after a LoRA fine-tune.
 - **The training loss fell from 0.43 to 0.002:** the model fits its 136 examples almost
   exactly. More varied training data is the fix, not more epochs.
 
-### 7. Serving with vLLM — *Designed* (not run: needs a GPU), [`serving/vllm/`](serving/vllm)
+### 7. Serving with vLLM — *Measured* (one NVIDIA H100 PCIe), [`serving/vllm/`](serving/vllm)
 
 [`serving/vllm/serve_and_eval.sh`](serving/vllm/serve_and_eval.sh) starts one vLLM server
 with the base model and the LoRA adapter (vLLM applies the adapter per request, so one copy
 of the base weights serves both), then runs the same evaluation against each over vLLM's
-OpenAI-compatible API, with log-probabilities. It records the vLLM version and GPU. It has
-not been run here because this environment has no GPU; when it is, its results go in
-[`eval/results/`](eval/results) and this section becomes *Measured*.
+OpenAI-compatible API, with log-probabilities. It was run once with vLLM 0.33.0 on a rented
+NVIDIA H100 PCIe ([`eval/results/vllm-env.txt`](eval/results/vllm-env.txt)).
+
+| Model (vLLM, GPU, bf16) | Mode | Correct | Wrong | Error | Clarified |
+|---|---|---|---|---|---|
+| 0.5B base | Builder only | 4 | 4 | 4 | 0 |
+| 0.5B base | Builder + Judge + gate | 4 | 3 | 3 | 2 |
+| 0.5B + LoRA | Builder only | 6 | 3 | 3 | 0 |
+| 0.5B + LoRA | Builder + Judge + gate | 6 | 4 | 2 | 0 |
+
+*Measured, 12 questions* ([base](eval/results/vllm-qwen2.5-coder-0.5b-base.json),
+[LoRA](eval/results/vllm-qwen2.5-coder-0.5b-lora.json)). Against the CPU run above:
+- **The same SQL, mostly.** For each model, 11 of the 12 first drafts are identical to the
+  CPU run's. vLLM computes in bfloat16 and the CPU run in FP32, and the rounding
+  difference is enough to change a token now and then.
+- **One changed draft decided the LoRA gain.** On "top 5 users by total spend" the GPU
+  draft skipped the `u` join to the personal-data table and came out right, so LoRA scored
+  6 against 5 on the CPU. Over both runs the adapter is worth one or two questions out of
+  12: too few to call it more than that.
+- **The gate sits on a knife edge.** "How many users are in each segment?" scored 0.78 on
+  the CPU and 0.81 on the GPU, either side of the 0.8 threshold, so the gate asked on one
+  and answered on the other. Confidence thresholds belong to a model *and* the stack that
+  serves it; moving from CPU to GPU serving is a reason to recheck them.
 
 ## What runs here
 
@@ -229,7 +250,7 @@ not been run here because this environment has no GPU; when it is, its results g
 | Segmentation on RAPIDS cuDF | **Designed** (same code, needs a GPU) | [`segmentation/`](segmentation) |
 | Builder only vs Builder + Judge vs full pipeline, on a real model | **Measured** (0.5B, 1.5B and 7B open models, CPU, 12 questions) | [`eval/`](eval), [`eval/results/`](eval/results) |
 | LoRA fine-tune and before/after evaluation | **Measured** (0.5B, CPU) | [`lora/`](lora) |
-| vLLM serving of the base model and the adapter | **Designed** (needs a GPU) | [`serving/vllm/`](serving/vllm) |
+| vLLM serving of the base model and the adapter, same evaluation | **Measured** (vLLM 0.33.0, one H100 PCIe, 12 questions) | [`serving/vllm/`](serving/vllm), [`eval/results/`](eval/results) |
 
 ## Run it
 

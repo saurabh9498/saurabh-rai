@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Check the KV-cache sizing formula in sizing/kv_cache.py against what vLLM allocates on a
-# real GPU. Designed - not run in this repo (no GPU here).
+# real GPU. Run once on an NVIDIA H100 PCIe; results in results/gpu/.
 #
 # A 70B model on TP=4 does not fit a rented GPU, but the formula is the same for any model:
 # bytes per token = 2 (K and V) x layers x KV heads x head dim x bytes per element. vLLM logs

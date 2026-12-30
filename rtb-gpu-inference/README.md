@@ -116,7 +116,7 @@ Two traps sit in this table.
   back onto the hot path needs fewer than 1% cold requests, which means a **per-lookup hit
   rate above 99.5%**.
 
-### 5. Build and serving configuration — *Designed*
+### 5. Build and serving configuration — *Designed*; GPU run *Measured*
 
 - **Compile on the target silicon.** TensorRT picks kernels for the exact GPU it builds on,
   so the engine is built on a transient A10G builder node
@@ -153,14 +153,41 @@ graph on 20,000 other requests ([`results/int8_agreement.json`](results/int8_agr
 The stand-in scorer is not trained and the requests are synthetic, so this is agreement
 with FP32, not accuracy on bid traffic.
 
-**On a GPU — *Designed*, not run here.** [`build/gpu_build_and_bench.sh`](build/gpu_build_and_bench.sh)
-builds FP16 and INT8 engines with `trtexec` (NGC TensorRT 24.08), serves the INT8 engine
-with the repo's Triton configuration, and measures end-to-end throughput and p99 latency
-with `perf_analyzer` at concurrency 1, 4, 16 and 64, one request per client so the dynamic
-batcher does the batching. It runs as part of the repo-wide [`gpu_session.sh`](../gpu_session.sh);
-its results go in `results/gpu/` and this section becomes *Measured*.
+**On a GPU — *Measured*, one NVIDIA H100 PCIe.** [`build/gpu_build_and_bench.sh`](build/gpu_build_and_bench.sh)
+builds FP16 and INT8 engines with `trtexec` (NGC TensorRT 24.08, TensorRT 10.3), serves the
+INT8 engine with the repo's Triton configuration, and measures end-to-end throughput and
+latency with `perf_analyzer`, one request per client so the dynamic batcher does the
+batching. It ran once, on an H100 PCIe rather than the A10G the design targets, so the
+absolute numbers are faster than an A10G's would be; the shape of the results is what
+carries over ([`results/gpu/`](results/gpu)).
 
-### 6. Fused kernels for the embedding lookup — *Tested* on CPU; GPU run *Designed*, [`kernels/`](kernels)
+| Engine, batch 64 (`trtexec`) | GPU time per batch (median) | Batches per second |
+|---|---|---|
+| FP16 | 48 µs | 12,299 |
+| INT8 (Q/DQ) | 50 µs | 10,289 |
+
+- **INT8 did not make this scorer faster.** The stand-in scorer compiles to a few MB: at
+  batch 64 the GPU finishes it in about 50 µs either way, and the INT8 engine spends what
+  it saves on converting between formats. The production scorer (~5 GB, 25–30 ms in the
+  latency budget) is the case INT8 is for, and a model this small cannot show it. What
+  carries over is the habit: build both engines and time them before choosing.
+
+| Clients (`perf_analyzer`) | Requests per second | p99 latency | Average time in Triton's queue |
+|---|---|---|---|
+| 1 | 168 | 6.2 ms | 5.2 ms |
+| 4 | 626 | 6.8 ms | 5.1 ms |
+| 16 | 2,542 | 7.0 ms | 4.7 ms |
+| 64 | 21,045 | 4.7 ms | 0.8 ms |
+
+- **At low load, latency is the batching window.** The stand-in model runs in about 0.15 ms.
+  With few clients a batch never fills, so every request waits the full 5 ms
+  `max_queue_delay` before it is sent. At 64 clients batches fill quickly and p99 *falls*
+  to 4.7 ms while throughput rises 125×.
+- **The queue matched its budget.** The latency budget (section 4) gives Triton's queue
+  5 ms. The measured queue time never went above that, and it is paid in full only when
+  traffic is light.
+
+### 6. Fused kernels for the embedding lookup — *Tested* on CPU, *Measured* on one H100 PCIe, [`kernels/`](kernels)
 
 Every bid turns 26 (feature, ID) pairs into rows of the INT8 hot cache and converts them to
 FP32 for the scorer: offset, gather, dequantize. In PyTorch that is several GPU kernels with
@@ -184,11 +211,27 @@ allows it.
   otherwise read a row of the next one (off in timed runs). Its CUDA kernel needs
   a CUDA compiler and a GPU, so it is compiled for the first time on the GPU run, inside
   NVIDIA's PyTorch container, and checked bit-for-bit against PyTorch before it is timed.
-- **Designed:** [`kernels/bench_gather.py`](kernels/bench_gather.py) times it on a GPU
-  and the CUDA C++ kernel against eager PyTorch, `torch.compile` (which can fuse the same
-  operations) and the model's per-table FP32 lookups, at batch 128 and 4,096, and reports bandwidth as a
-  fraction of peak. Whether hand-written kernels beat `torch.compile` on an operation this
-  simple is an open question the run answers; either result goes in the README.
+- **Measured:** [`kernels/bench_gather.py`](kernels/bench_gather.py) times the Triton and
+  CUDA C++ kernels against eager PyTorch, `torch.compile` (which can fuse the same
+  operations) and the model's per-table FP32 lookups, inside NVIDIA's PyTorch 24.08
+  container on an H100 PCIe (peak 2,000 GB/s). Both kernels compiled on the GPU and the
+  CUDA bounds check refused an out-of-table ID ([`results/gpu/kernel_bench.json`](results/gpu/kernel_bench.json)).
+
+| Method, median per call | Batch 128 | Batch 4,096 | Share of peak bandwidth at 4,096 |
+|---|---|---|---|
+| Model's FP32 lookups (26 tables) | 291 µs | 323 µs | — (reads 4× the bytes) |
+| Eager PyTorch, INT8 | 29 µs | 223 µs | 16% |
+| `torch.compile`, INT8 | 7.7 µs | **51 µs** | **68%** |
+| Triton kernel (this repo) | 7.7 µs | 93 µs | 37% |
+| CUDA C++ kernel (this repo) | 7.7 µs | 75 µs | 46% |
+
+- **Fusing pays.** The CUDA C++ kernel is 3× faster than eager PyTorch at batch 4,096 and
+  4× faster than the model's per-table FP32 lookups.
+- **`torch.compile` beat both hand-written kernels** at batch 4,096. Its generated kernel
+  chooses its own block shape; these kernels use one fixed block per (request, feature)
+  pair and 4-byte loads. On an operation this simple the compiler is the better default.
+- **At batch 128 every fused version takes the same 7.7 µs.** At that size the time is the
+  fixed cost of launching a GPU kernel, not the work, so no kernel can do better.
 
 ## What runs here
 
@@ -200,10 +243,10 @@ allows it.
 | Hot-cache hit rate vs traffic skew | **Measured** (simulation) | [`sim/`](sim) |
 | Batch-size vs latency/throughput on CPU | **Measured** (CPU only) | [`bench/`](bench), [`results/bench_cpu.json`](results/bench_cpu.json) |
 | INT8 Q/DQ graph (TensorRT Model Optimizer) and its agreement with FP32 | **Measured** (CPU, ONNX Runtime) | [`build/quantize_onnx.py`](build/quantize_onnx.py), [`results/int8_agreement.json`](results/int8_agreement.json) |
-| TensorRT FP16/INT8 engines, Triton serving, `perf_analyzer` latency and throughput | **Designed** (script ready, needs a GPU) | [`build/gpu_build_and_bench.sh`](build/gpu_build_and_bench.sh) |
-| Fused INT8 gather + dequantize kernels: Triton language and CUDA C++ | **Tested** on CPU (Triton interpreter; C++ CPU build), bit-identical to PyTorch; CUDA build and GPU benchmark **Designed** | [`kernels/`](kernels) |
+| TensorRT FP16/INT8 engines, Triton serving, `perf_analyzer` latency and throughput | **Measured** (one H100 PCIe, not the A10G target) | [`build/gpu_build_and_bench.sh`](build/gpu_build_and_bench.sh), [`results/gpu/`](results/gpu) |
+| Fused INT8 gather + dequantize kernels: Triton language and CUDA C++ | **Tested** on CPU (Triton interpreter; C++ CPU build), bit-identical to PyTorch; **Measured** on one H100 PCIe | [`kernels/`](kernels), [`results/gpu/`](results/gpu) |
 | Kubernetes and KEDA manifests | **Designed** (YAML and key fields validated by tests) | [`deploy/`](deploy) |
-| Triton model configuration | **Designed** (not tested) | [`serving/`](serving) |
+| Triton model configuration | **Designed** for the A10G; served on one H100 PCIe in the GPU run | [`serving/`](serving) |
 
 **The CPU benchmark** shows the trade-off Triton's batcher manages. In the committed run
 on a 2-core sandbox, batch 128 delivered about **3.9×** the throughput of batch 1 while

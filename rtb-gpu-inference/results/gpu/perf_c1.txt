@@ -1,0 +1,138 @@
+Unable to find image 'nvcr.io/nvidia/tritonserver:24.08-py3-sdk' locally
+24.08-py3-sdk: Pulling from nvidia/tritonserver
+89611129266d: Pulling fs layer
+31b0ebce44a6: Pulling fs layer
+d53f46034214: Pulling fs layer
+857cc8cb19c0: Pulling fs layer
+a6fb8d7f959b: Pulling fs layer
+a6736266741e: Pulling fs layer
+5bb995e55ec8: Pulling fs layer
+92d994dcc9cf: Pulling fs layer
+9a2596b7b726: Pulling fs layer
+056fe255e556: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+25629fcc6fd9: Pulling fs layer
+1d4f5bd6b322: Pulling fs layer
+8ef815f89e82: Pulling fs layer
+e1115ebe8651: Pulling fs layer
+ee92c7497919: Pulling fs layer
+a26c9e13c78f: Pulling fs layer
+4b0be3ca4e1c: Pulling fs layer
+6872ea0b4efa: Pulling fs layer
+0c5f6dae767f: Pulling fs layer
+497025ee1b79: Pulling fs layer
+926819ac7d1c: Pulling fs layer
+70704ce87a34: Pulling fs layer
+43be65e19e9d: Pulling fs layer
+7115a3a94730: Pulling fs layer
+5225d47729a1: Pulling fs layer
+90ecbf691a23: Pulling fs layer
+09b1170405d2: Pulling fs layer
+0b41952b72ac: Pulling fs layer
+2b380b08e9bc: Pulling fs layer
+d67385517b0f: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+a38b60381eb9: Pulling fs layer
+07ba40811e97: Pulling fs layer
+80331719ab01: Pulling fs layer
+89611129266d: Already exists
+a6736266741e: Already exists
+4f4fb700ef54: Already exists
+5bb995e55ec8: Already exists
+07ba40811e97: Already exists
+857cc8cb19c0: Already exists
+0b41952b72ac: Already exists
+1d4f5bd6b322: Already exists
+31b0ebce44a6: Already exists
+a6fb8d7f959b: Already exists
+5225d47729a1: Already exists
+80331719ab01: Already exists
+9a2596b7b726: Already exists
+92d994dcc9cf: Already exists
+d53f46034214: Download complete
+e1115ebe8651: Download complete
+25629fcc6fd9: Download complete
+ee92c7497919: Download complete
+a26c9e13c78f: Download complete
+4b0be3ca4e1c: Download complete
+0c5f6dae767f: Download complete
+497025ee1b79: Download complete
+8ef815f89e82: Download complete
+70704ce87a34: Download complete
+6872ea0b4efa: Download complete
+926819ac7d1c: Download complete
+43be65e19e9d: Download complete
+7115a3a94730: Download complete
+056fe255e556: Download complete
+2b380b08e9bc: Download complete
+a38b60381eb9: Download complete
+d67385517b0f: Download complete
+90ecbf691a23: Download complete
+09b1170405d2: Download complete
+056fe255e556: Pull complete
+4f4fb700ef54: Pull complete
+e1115ebe8651: Pull complete
+25629fcc6fd9: Pull complete
+8ef815f89e82: Pull complete
+ee92c7497919: Pull complete
+a26c9e13c78f: Pull complete
+4b0be3ca4e1c: Pull complete
+0c5f6dae767f: Pull complete
+497025ee1b79: Pull complete
+70704ce87a34: Pull complete
+6872ea0b4efa: Pull complete
+926819ac7d1c: Pull complete
+43be65e19e9d: Pull complete
+7115a3a94730: Pull complete
+90ecbf691a23: Pull complete
+09b1170405d2: Pull complete
+2b380b08e9bc: Pull complete
+d67385517b0f: Pull complete
+d53f46034214: Pull complete
+a38b60381eb9: Pull complete
+Digest: sha256:af34153227000b64d1ed4faf9612570a44d414ab8aa0e1dc143f18c19d71a5a7
+Status: Downloaded newer image for nvcr.io/nvidia/tritonserver:24.08-py3-sdk
+
+=================================
+== Triton Inference Server SDK ==
+=================================
+
+NVIDIA Release 24.08 (build 107631423)
+
+Copyright (c) 2018-2024, NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+Various files include modifications (c) NVIDIA CORPORATION & AFFILIATES.  All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+WARNING: The NVIDIA Driver was not detected.  GPU functionality will not be available.
+   Use the NVIDIA Container Toolkit to start this container with GPU support; see
+   https://docs.nvidia.com/datacenter/cloud-native/ .
+
+*** Measurement Settings ***
+  Batch size: 1
+  Service Kind: TRITON
+  Using "time_windows" mode for stabilization
+  Stabilizing using p99latency and throughput
+  Measurement window: 5000 msec
+  Using synchronous calls for inference
+
+Request concurrency: 1
+  Client: 
+    Request count: 3019
+    Throughput: 167.563 infer/sec
+    p50 latency: 5949 usec
+    p90 latency: 6028 usec
+    p95 latency: 6065 usec
+    p99 latency: 6203 usec
+    Avg gRPC time: 5938 usec ((un)marshal request/response 4 usec + response wait 5934 usec)
+  Server: 
+    Inference count: 3019
+    Execution count: 3019
+    Successful request count: 3019
+    Avg request latency: 5657 usec (overhead 130 usec + queue 5198 usec + compute input 64 usec + compute infer 141 usec + compute output 122 usec)
+
+Inferences/Second vs. Client p99 Batch Latency
+Concurrency: 1, throughput: 167.563 infer/sec, latency 6203 usec

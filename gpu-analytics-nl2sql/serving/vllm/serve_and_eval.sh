@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Serve the base model and the LoRA adapter with vLLM on one NVIDIA GPU, then run the
-# same 12-question evaluation against both. Designed - not run in this repo (no GPU here).
+# same 12-question evaluation against both. Run once on an NVIDIA H100 PCIe (vLLM 0.33.0);
+# results in eval/results/vllm-*.
 #
 # Needs: Linux, one NVIDIA GPU with ~8 GB+ (an A10G or L4 is plenty for 0.5B), NVIDIA driver
 # 580+, Python 3.11+. Run from gpu-analytics-nl2sql/:   bash serving/vllm/serve_and_eval.sh

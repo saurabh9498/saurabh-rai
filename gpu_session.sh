@@ -8,6 +8,7 @@
 # 580 or newer (the CUDA 13 PyTorch build that vLLM 0.33 pins needs it), Docker with the
 # NVIDIA Container Toolkit, about 100 GB of free disk. About 2 hours.
 #     git clone https://github.com/saurabh9498/saurabh-rai && cd saurabh-rai && bash gpu_session.sh
+# Run once on an NVIDIA H100 PCIe (driver 580, Ubuntu 24.04): all four parts in about 50 minutes.
 set -uo pipefail
 cd "$(dirname "$0")"
 

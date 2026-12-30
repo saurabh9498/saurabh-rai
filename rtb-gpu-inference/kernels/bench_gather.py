@@ -11,7 +11,7 @@ Compared, at serving batch (128) and a large batch (4,096), 26 features, 128-dim
 
 Reported: median time (triton.testing.do_bench), and effective bandwidth = bytes the
 lookup must move (INT8 rows + scales + IDs read, FP32 rows written) / time, against the
-GPU's peak memory bandwidth where known. Needs an NVIDIA GPU. Designed - not run here.
+GPU's peak memory bandwidth where known. Needs an NVIDIA GPU. Run once on an H100 PCIe; results in results/gpu/.
 
 Run:  python kernels/bench_gather.py --out results/gpu/kernel_bench.json
 """

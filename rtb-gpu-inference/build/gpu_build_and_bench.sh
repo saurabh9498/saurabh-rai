@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the dense scorer into TensorRT engines and benchmark them behind Triton, on one
-# NVIDIA GPU. Designed - not run in this repo (no GPU here).
+# NVIDIA GPU. Run once on an NVIDIA H100 PCIe; results in results/gpu/.
 #
 # Needs: Linux, an NVIDIA GPU (the design targets an A10G; an L4 also works), the NVIDIA
 # driver, Docker with the NVIDIA Container Toolkit, Python 3.11+. Run from rtb-gpu-inference/:
