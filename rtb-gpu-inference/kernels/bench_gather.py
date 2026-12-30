@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT))
 from kernels.cuda_ext import load_extension  # noqa: E402
 from kernels.embedding_gather import gather_dequant, gather_dequant_reference, quantize_rows, table_offsets  # noqa: E402
 
-PEAK_GBPS = {"L40S": 864, "L4": 300, "A10G": 600, "A100": 2039, "H100": 3350}   # vendor figures; L40S before L4
+PEAK_GBPS = {"L40S": 864, "L4": 300, "A10G": 600, "A100": 2039, "H100 PCIe": 2000, "H100": 3350}   # vendor figures; first match wins, so L40S before L4 and H100 PCIe before H100 (SXM)
 
 
 def main() -> None:
