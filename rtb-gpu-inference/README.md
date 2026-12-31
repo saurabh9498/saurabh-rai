@@ -167,10 +167,14 @@ carries over ([`results/gpu/`](results/gpu)).
 | INT8 (Q/DQ) | 50 µs | 10,289 |
 
 - **INT8 did not make this scorer faster.** The stand-in scorer compiles to a few MB: at
-  batch 64 the GPU finishes it in about 50 µs either way, and the INT8 engine spends what
-  it saves on converting between formats. The production scorer (~5 GB, 25–30 ms in the
-  latency budget) is the case INT8 is for, and a model this small cannot show it. What
-  carries over is the habit: build both engines and time them before choosing.
+  batch 64 the GPU finishes it in about 50 µs either way. What the logs do show is that
+  the CPU takes longer to launch each INT8 batch (median 57 µs against 41 µs for FP16),
+  and `trtexec` warns that both runs may be limited by launch time rather than GPU work.
+  The likely cause is the extra layers that convert between INT8 and higher precision,
+  but these logs do not prove it; a per-layer profile would. The production scorer
+  (~5 GB, 25–30 ms in the latency budget) is the case INT8 is for, and a model this small
+  cannot show it. What carries over is the habit: build both engines and time them
+  before choosing.
 
 | Clients (`perf_analyzer`) | Requests per second | p99 latency | Average time in Triton's queue |
 |---|---|---|---|
@@ -180,12 +184,15 @@ carries over ([`results/gpu/`](results/gpu)).
 | 64 | 21,045 | 4.7 ms | 0.8 ms |
 
 - **At low load, latency is the batching window.** The stand-in model runs in about 0.15 ms.
-  With few clients a batch never fills, so every request waits the full 5 ms
-  `max_queue_delay` before it is sent. At 64 clients batches fill quickly and p99 *falls*
-  to 4.7 ms while throughput rises 125×.
-- **The queue matched its budget.** The latency budget (section 4) gives Triton's queue
-  5 ms. The measured queue time never went above that, and it is paid in full only when
-  traffic is light.
+  Each client sends one request at a time, so at most that many requests are waiting.
+  Triton sends a batch early only when it reaches a preferred size, and the smallest is
+  32. With 16 clients or fewer it never gets there, so every request waits out the 5 ms
+  `max_queue_delay`. With 64 clients, 32 requests gather quickly, batches go out early,
+  and p99 *falls* to 4.7 ms while throughput rises 125×.
+- **The queue roughly matched its budget.** The latency budget (section 4) gives Triton's
+  queue 5 ms. The measured average was slightly above that at 1 and 4 clients (5.2 and
+  5.1 ms) and below it at 16 and 64 clients. The full wait is paid only when traffic is
+  light.
 
 ### 6. Fused kernels for the embedding lookup — *Tested* on CPU, *Measured* on one H100 PCIe, [`kernels/`](kernels)
 
